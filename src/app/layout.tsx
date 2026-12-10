@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Providers } from "@/components/Providers";
+import { THEME_INIT_SCRIPT } from "@/lib/storage";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,8 +25,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko">
-      <body>{children}</body>
+    // data-theme은 첫 화면 전에 스크립트가 바꾸므로 hydration 경고를 끈다
+    <html lang="ko" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
