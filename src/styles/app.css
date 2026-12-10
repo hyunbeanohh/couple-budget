@@ -320,6 +320,12 @@ button {
   text-align: left;
 }
 
+/* 버튼 안에서는 span으로 줄을 나눈다 */
+.grow > .sub,
+.grow > .nm + .sub {
+  display: block;
+}
+
 .nm {
   font-size: 15px;
   font-weight: 600;

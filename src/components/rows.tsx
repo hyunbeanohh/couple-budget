@@ -1,0 +1,140 @@
+"use client";
+
+import { getCategory, WHO } from "@/lib/constants";
+import { fromIso, md, won } from "@/lib/format";
+import { daysUntil, dueDateInPeriod } from "@/lib/period";
+import type { FixedExpense, Income, Transaction } from "@/lib/types";
+import { useLedgerActions } from "@/store/actions";
+import { useLedger } from "@/store/ledger";
+import { useUi } from "@/store/ui";
+import { Icon } from "./Icon";
+import { PersonChip, PrivateChip } from "./ui";
+
+/** 오늘 / D-3 / 2일 지남 */
+export function DueTag({ date }: { date: Date }) {
+  const { today } = useLedger();
+  const n = daysUntil(date, today);
+  if (n === 0) return <span className="dd today">오늘</span>;
+  if (n > 0) return <span className="dd">D-{n}</span>;
+  return <span className="dd late">{-n}일 지남</span>;
+}
+
+/** 급여 입금 체크 줄 */
+export function IncomeRow({ income }: { income: Income }) {
+  const { data, prefs, period } = useLedger();
+  const { toggleIncome } = useLedgerActions();
+  const due = dueDateInPeriod(income.day, period, data.startDay);
+
+  return (
+    <button
+      type="button"
+      className={`item${income.received ? " done" : ""}`}
+      aria-pressed={income.received}
+      onClick={() => toggleIncome(income.id)}
+    >
+      <span className="check">
+        <Icon name="ok" />
+      </span>
+      <span className="grow">
+        <span className="nm">
+          {income.name} <PersonChip who={income.owner} />
+        </span>
+        <span className="sub">
+          매월 {income.day}일 ·{" "}
+          {income.received ? (
+            `입금 완료 ${income.recvDate ?? ""}`
+          ) : (
+            <>
+              {md(due)} 예정 <DueTag date={due} />
+            </>
+          )}
+        </span>
+      </span>
+      <span className="amt num">{won(income.amount, prefs.hide)}</span>
+    </button>
+  );
+}
+
+/** 고정지출 납부 체크 줄 */
+export function FixedRow({ item }: { item: FixedExpense }) {
+  const { data, prefs, period } = useLedger();
+  const { toggleFixed } = useLedgerActions();
+  const { openSheet } = useUi();
+  const due = dueDateInPeriod(item.day, period, data.startDay);
+  const paidAmount = item.paid && item.actual != null ? item.actual : item.amount;
+  const toggle = () => toggleFixed(item.id, prefs.viewer);
+
+  return (
+    <div className={`item${item.paid ? " done" : ""}`}>
+      <button
+        type="button"
+        className="check"
+        aria-label={`${item.name} ${item.paid ? "체크 해제" : "납부 체크"}`}
+        aria-pressed={item.paid}
+        onClick={toggle}
+      >
+        <Icon name="ok" />
+      </button>
+      <button type="button" className="grow" onClick={toggle}>
+        <span className="nm">
+          {item.name} <PersonChip who={item.payer} />
+          {item.varies && <span className="chip vary">금액 변동</span>}
+          {item.endNext && <span className="chip">다음 달부터 삭제</span>}
+        </span>
+        <span className="sub">
+          {item.paid ? (
+            `${WHO[item.paidBy ?? "me"]}가 체크 · ${item.paidOn ?? ""}`
+          ) : (
+            <>
+              매월 {item.day}일 · {md(due)} <DueTag date={due} />
+            </>
+          )}
+        </span>
+      </button>
+      <div className="amt num">
+        {won(paidAmount, prefs.hide)}
+        {item.paid && item.actual != null && item.actual !== item.amount && (
+          <div className="sub">예상 {won(item.amount, prefs.hide)}</div>
+        )}
+      </div>
+      <button
+        type="button"
+        className="menu"
+        aria-label={`${item.name} 수정`}
+        onClick={() => openSheet({ kind: "fixed", id: item.id })}
+      >
+        <Icon name="dots" size={18} />
+      </button>
+    </div>
+  );
+}
+
+/** 변동지출·수입 내역 줄 */
+export function TxRow({ tx }: { tx: Transaction }) {
+  const { prefs } = useLedger();
+  const c = getCategory(tx.cat);
+  const income = tx.type === "income";
+
+  return (
+    <div className="tx">
+      <div
+        className="ico"
+        style={{ color: c.color, background: `color-mix(in oklab, ${c.color} 14%, transparent)` }}
+      >
+        {c.short}
+      </div>
+      <div className="grow">
+        <div className="nm" style={{ fontSize: 14 }}>
+          {tx.memo || c.name} {tx.vis === "private" && <PrivateChip />}
+        </div>
+        <div className="sub">
+          {c.name} · {WHO[tx.owner]} · {md(fromIso(tx.date))}
+        </div>
+      </div>
+      <div className="amt num" style={income ? { color: "var(--income)" } : undefined}>
+        {income ? "+" : "-"}
+        {won(tx.amount, prefs.hide)}
+      </div>
+    </div>
+  );
+}
