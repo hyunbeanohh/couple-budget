@@ -1,0 +1,64 @@
+/*
+ * 또부가 색상 토큰
+ * 토스 디자인 시스템(TDS) 공개 팔레트 기준. 컴포넌트에서는 기본 팔레트(--grey500 등)가 아니라
+ * 의미 토큰(--fg, --income, --up 등)만 참조한다. 자세한 규칙: docs/기획서.md 7-1장
+ */
+:root {
+  --grey50: #f9fafb; --grey100: #f2f4f6; --grey200: #e5e8eb; --grey300: #d1d6db; --grey400: #b0b8c1;
+  --grey500: #8b95a1; --grey600: #6b7684; --grey700: #4e5968; --grey800: #333d4b; --grey900: #191f28;
+  --blue50: #e8f3ff; --blue100: #c9e2ff; --blue200: #90c2ff; --blue300: #64a8ff;
+  --blue500: #3182f6; --blue600: #2272eb; --blue700: #1b64da;
+  --red50: #ffeeee; --red500: #f04452; --red600: #e42939;
+  --yellow50: #fff9e7; --yellow700: #faa131; --yellow900: #dd7d02;
+  --purple50: #f9f0fc; --purple600: #9128b4;
+
+  /* 의미 토큰 */
+  --bg: var(--grey100);
+  --card: #ffffff;
+  --fg: var(--grey900);
+  --sub: var(--grey600);
+  --faint: var(--grey400);
+  --line: var(--grey200);
+  --fill: var(--grey100);
+
+  --brand: var(--blue500);
+  --brand-press: var(--blue600);
+  --brand-soft: var(--blue50);
+  --brand-weak-fg: var(--blue700);
+
+  --income: var(--blue500);
+  --up: var(--red500);
+  --down: var(--blue500);
+  --danger: var(--red600);
+  --danger-soft: var(--red50);
+  --warn: var(--yellow900);
+  --warn-soft: var(--yellow50);
+
+  --bar-fixed: var(--blue500);
+  --bar-var: var(--blue200);
+  --chart-inc: var(--grey300);
+  --chart-exp: var(--blue500);
+  --chart-line: var(--grey700);
+
+  --me-soft: var(--blue50);
+  --me-fg: var(--blue700);
+  --wife-soft: var(--purple50);
+  --wife-fg: var(--purple600);
+
+  --radius: 16px;
+}
+
+/* 다크 모드: 공식 문서에 전체 값이 없어 근사값 사용 */
+:root[data-theme="dark"] {
+  --grey50: #1c1e22; --grey100: #24262b; --grey200: #33373d; --grey300: #4a4f57; --grey400: #626870;
+  --grey500: #7e858e; --grey600: #9ea5ae; --grey700: #c3c8ce; --grey800: #e4e6ea; --grey900: #ffffff;
+  --blue50: #1c2331; --blue100: #212b41; --blue200: #2e4a7a; --blue300: #4593fc;
+  --blue500: #3182f6; --blue600: #4593fc; --blue700: #90c2ff;
+  --red50: #2a2023; --red500: #f66570; --red600: #fb8890;
+  --yellow50: #242322; --yellow700: #f29300; --yellow900: #ffd980;
+  --purple50: #25212c; --purple600: #dbabff;
+  --bg: #111214;
+  --card: var(--grey50);
+  --fill: var(--grey100);
+  color-scheme: dark;
+}
