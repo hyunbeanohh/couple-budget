@@ -13,8 +13,8 @@ type Mode = "list" | "cal";
 type Filter = "all" | "shared" | "private";
 
 const MODES: [Mode, string][] = [
-  ["list", "목록"],
   ["cal", "캘린더"],
+  ["list", "목록"],
 ];
 const FILTERS: [Filter, string][] = [
   ["all", "전체"],
@@ -24,9 +24,8 @@ const FILTERS: [Filter, string][] = [
 
 export default function TransactionsPage() {
   const { data, prefs } = useLedger();
-  const [mode, setMode] = useState<Mode>("list");
+  const [mode, setMode] = useState<Mode>("cal");
   const [filter, setFilter] = useState<Filter>("all");
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const hide = prefs.hide;
 
   const list = visibleTransactions(data, prefs.viewer).filter(
@@ -71,7 +70,7 @@ export default function TransactionsPage() {
 
       <section className="card">
         {mode === "cal" ? (
-          <TxCalendar list={list} selected={selectedDay} onSelect={setSelectedDay} />
+          <TxCalendar list={list} defaultVis={filter === "private" ? "private" : "shared"} />
         ) : groups.size ? (
           [...groups.entries()].map(([date, items]) => {
             const d = fromIso(date);

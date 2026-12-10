@@ -11,9 +11,11 @@ import {
   type ReactNode,
 } from "react";
 
+import type { TxType, Visibility } from "@/lib/types";
+
 /** 아래에서 올라오는 입력 시트 종류 */
 export type SheetState =
-  | { kind: "tx" }
+  | { kind: "tx"; id?: string; date?: string; type?: TxType; vis?: Visibility }
   | { kind: "fixed"; id: string | null }
   | { kind: "actual"; id: string }
   | { kind: "stock"; id: string | null }

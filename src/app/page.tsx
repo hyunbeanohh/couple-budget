@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FixedRow, IncomeRow, TxRow } from "@/components/rows";
+import { FixedRow, IncomeRow } from "@/components/rows";
+import { TxCalendar } from "@/components/TxCalendar";
 import { useAnimatedNumber } from "@/components/useAnimatedNumber";
 import { monthTotals, spendingByCategory, visibleTransactions } from "@/lib/calc";
 import { getCategory, HOME_BUDGET_CATEGORIES } from "@/lib/constants";
@@ -26,10 +27,7 @@ export default function HomePage() {
     .slice(0, 3);
 
   const spending = spendingByCategory(data);
-  const recent = visibleTransactions(data, prefs.viewer)
-    .slice()
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
-    .slice(0, 5);
+  const visible = visibleTransactions(data, prefs.viewer);
 
   const notReceived = data.incomes.filter((i) => !i.received);
   const nowLeftNote = notReceived.length
@@ -151,11 +149,7 @@ export default function HomePage() {
             전체 보기
           </Link>
         </h3>
-        {recent.length ? (
-          recent.map((t) => <TxRow key={t.id} tx={t} />)
-        ) : (
-          <div className="empty">아직 내역이 없어요</div>
-        )}
+        <TxCalendar list={visible} />
       </section>
     </div>
   );

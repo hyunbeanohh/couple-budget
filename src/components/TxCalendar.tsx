@@ -1,21 +1,21 @@
 "use client";
 
+import { useState } from "react";
+import { useUi } from "@/store/ui";
 import { WEEKDAYS } from "@/lib/constants";
-import { fromIso, man, md, toIso, won } from "@/lib/format";
+import { fromIso, md, toIso, won } from "@/lib/format";
 import { dueDateInPeriod, periodDays } from "@/lib/period";
-import type { Transaction } from "@/lib/types";
+import type { Transaction, Visibility } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
 import { TxRow } from "./rows";
 
 /** 이번 기간 달력: 날짜별 지출 합계, 급여일·납부일 표시, 누르면 그날 상세 */
 export function TxCalendar({
   list,
-  selected,
-  onSelect,
+  defaultVis = "shared",
 }: {
   list: Transaction[];
-  selected: string | null;
-  onSelect: (iso: string | null) => void;
+  defaultVis?: Visibility;
 }) {
   const { data, prefs, period, today } = useLedger();
   const hide = prefs.hide;
@@ -23,9 +23,15 @@ export function TxCalendar({
   const pad = days[0]?.getDay() ?? 0;
   const todayIso = toIso(today);
 
+  const { openSheet } = useUi();
+  const [picked, onSelect] = useState(todayIso);
+  const selected = picked >= toIso(period.start) && picked <= toIso(period.end) ? picked : todayIso;
+  const compact = (n: number) => hide ? "•••" : n < 10000 ? n.toLocaleString("ko-KR") : `${Number((n / 10000).toFixed(1))}만`;
+  const incomeByDay: Record<string, number> = {};
   const spentByDay: Record<string, number> = {};
   for (const t of list) {
-    if (t.type === "expense") spentByDay[t.date] = (spentByDay[t.date] ?? 0) + t.amount;
+    const amounts = t.type === "expense" ? spentByDay : incomeByDay;
+    amounts[t.date] = (amounts[t.date] ?? 0) + t.amount;
   }
   const dueIso = (day: number) => toIso(dueDateInPeriod(day, period, data.startDay));
   const fixedDays = new Set(data.fixed.map((f) => dueIso(f.day)));
@@ -37,6 +43,7 @@ export function TxCalendar({
 
   return (
     <>
+      <p className="sub">{md(period.start)} ~ {md(period.end)} · 날짜를 선택해 지출과 수입을 관리하세요.</p>
       <div className="cal">
         {WEEKDAYS.map((w) => (
           <div key={w} className="wd">
@@ -56,7 +63,7 @@ export function TxCalendar({
               className={`cell${key === todayIso ? " today" : ""}${selected === key ? " sel" : ""}`}
               aria-pressed={selected === key}
               aria-label={`${md(d)} 상세`}
-              onClick={() => onSelect(selected === key ? null : key)}
+              onClick={() => onSelect(key)}
             >
               <span className="d">
                 {showMonth ? `${d.getMonth() + 1}/` : ""}
@@ -66,7 +73,8 @@ export function TxCalendar({
                 {salaryDays.has(key) && <i style={{ background: "var(--brand)" }} />}
                 {fixedDays.has(key) && <i style={{ background: "var(--fixed)" }} />}
               </span>
-              {spentByDay[key] ? <span className="e num">-{man(spentByDay[key], hide)}</span> : null}
+              {incomeByDay[key] > 0 && <span className="e num" style={{ color: "var(--income)" }}>+{compact(incomeByDay[key])}</span>}
+              {spentByDay[key] > 0 && <span className="e num">-{compact(spentByDay[key])}</span>}
             </button>
           );
         })}
@@ -87,6 +95,11 @@ export function TxCalendar({
         <>
           <div className="dayhead" style={{ marginTop: 8 }}>
             <span>{md(fromIso(selected))} 상세</span>
+          </div>
+          <div className="sub num">입력한 지출 {won(spentByDay[selected] ?? 0, hide)} · 수입 {won(incomeByDay[selected] ?? 0, hide)}</div>
+          <div className="sheetbtns" style={{ margin: "10px 0" }}>
+            <button type="button" className="btn ghost sm" onClick={() => openSheet({ kind: "tx", date: selected, type: "expense", vis: defaultVis })}>+ 지출 추가</button>
+            <button type="button" className="btn ghost sm" onClick={() => openSheet({ kind: "tx", date: selected, type: "income", vis: defaultVis })}>+ 수입 추가</button>
           </div>
           {selectedIncome.map((i) => (
             <div key={i.id} className="tx">
