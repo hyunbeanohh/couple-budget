@@ -13,9 +13,11 @@ import { TxRow } from "./rows";
 export function TxCalendar({
   list,
   defaultVis = "shared",
+  dayDialog = false,
 }: {
   list: Transaction[];
   defaultVis?: Visibility;
+  dayDialog?: boolean;
 }) {
   const { data, prefs, period, today } = useLedger();
   const hide = prefs.hide;
@@ -63,7 +65,11 @@ export function TxCalendar({
               className={`cell${key === todayIso ? " today" : ""}${selected === key ? " sel" : ""}`}
               aria-pressed={selected === key}
               aria-label={`${md(d)} 상세`}
-              onClick={() => onSelect(key)}
+              aria-haspopup={dayDialog ? "dialog" : undefined}
+              onClick={() => {
+                onSelect(key);
+                if (dayDialog) openSheet({ kind: "day", date: key, type: incomeByDay[key] && !spentByDay[key] ? "income" : "expense" });
+              }}
             >
               <span className="d">
                 {showMonth ? `${d.getMonth() + 1}/` : ""}
@@ -91,7 +97,7 @@ export function TxCalendar({
         </span>
       </div>
 
-      {selected && (
+      {!dayDialog && selected && (
         <>
           <div className="dayhead" style={{ marginTop: 8 }}>
             <span>{md(fromIso(selected))} 상세</span>

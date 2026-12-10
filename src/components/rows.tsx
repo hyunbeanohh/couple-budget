@@ -110,7 +110,7 @@ export function FixedRow({ item }: { item: FixedExpense }) {
 }
 
 /** 변동지출·수입 내역 줄 */
-export function TxRow({ tx }: { tx: Transaction }) {
+export function TxRow({ tx, onEdit }: { tx: Transaction; onEdit?: () => void }) {
   const { prefs } = useLedger();
   const { openSheet } = useUi();
   const c = getCategory(tx.cat);
@@ -136,7 +136,7 @@ export function TxRow({ tx }: { tx: Transaction }) {
         {income ? "+" : "-"}
         {won(tx.amount, prefs.hide)}
       </div>
-      <button type="button" className="menu" aria-label={`${tx.memo || (income ? "수입" : c.name)} 수정`} onClick={() => openSheet({ kind: "tx", id: tx.id })}><Icon name="dots" size={18} /></button>
+      <button type="button" className="menu" aria-label={`${tx.memo || (income ? "수입" : c.name)} 수정`} onClick={onEdit ?? (() => openSheet({ kind: "tx", id: tx.id }))}><Icon name="dots" size={18} /></button>
     </div>
   );
 }

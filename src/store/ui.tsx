@@ -13,9 +13,12 @@ import {
 
 import type { TxType, Visibility } from "@/lib/types";
 
+export type DayView = { kind: "day"; date: string; type: TxType };
+
 /** 아래에서 올라오는 입력 시트 종류 */
 export type SheetState =
-  | { kind: "tx"; id?: string; date?: string; type?: TxType; vis?: Visibility }
+  | DayView
+  | { kind: "tx"; id?: string; date?: string; type?: TxType; vis?: Visibility; returnTo?: DayView }
   | { kind: "fixed"; id: string | null }
   | { kind: "actual"; id: string }
   | { kind: "stock"; id: string | null }
@@ -65,7 +68,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
   );
 
   const openSheet = useCallback((next: SheetState) => setSheet(next), []);
-  const closeSheet = useCallback(() => setSheet(null), []);
+  const closeSheet = useCallback(() => {
+    setSheet(current => current?.kind === "tx" ? current.returnTo ?? null : null);
+  }, []);
 
   const value = useMemo(
     () => ({ sheet, openSheet, closeSheet, toast, showToast, hideToast }),

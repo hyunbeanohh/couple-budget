@@ -149,7 +149,7 @@ export default function HomePage() {
             전체 보기
           </Link>
         </h3>
-        <TxCalendar list={visible} />
+        <TxCalendar list={visible} dayDialog />
       </section>
     </div>
   );
