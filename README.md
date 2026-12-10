@@ -12,6 +12,24 @@
 
 자세한 내용은 [docs/기획서.md](docs/기획서.md), 화면 시안은 [docs/prototype.html](docs/prototype.html)을 내려받아 브라우저로 열어서 확인한다.
 
+## 화면 미리보기
+
+> 디자인 시안(`docs/prototype.html`)을 캡처한 샘플이다. 화면의 금액, 항목, 종목은 모두 예시 데이터다.
+
+### 웹
+
+![웹 홈](docs/images/web-home.png)
+
+| 통계 | 자산 |
+|---|---|
+| ![웹 통계](docs/images/web-stats.png) | ![웹 자산](docs/images/web-assets.png) |
+
+### 모바일
+
+| 홈 | 고정지출 | 내역 | 다크 모드 |
+|---|---|---|---|
+| <img src="docs/images/mobile-home.png" width="200" alt="모바일 홈"> | <img src="docs/images/mobile-fixed.png" width="200" alt="모바일 고정지출"> | <img src="docs/images/mobile-list.png" width="200" alt="모바일 내역"> | <img src="docs/images/mobile-home-dark.png" width="200" alt="모바일 다크 모드"> |
+
 ## 개발 환경
 
 - Next.js 16 (App Router, TypeScript, ESLint, `src/` 폴더, `@/*` 경로 별칭)
