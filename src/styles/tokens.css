@@ -33,6 +33,10 @@
   --danger-soft: var(--red50);
   --warn: var(--yellow900);
   --warn-soft: var(--yellow50);
+  --fixed: var(--yellow700);
+
+  --toast: var(--grey900);
+  --toast-act: var(--blue300);
 
   --bar-fixed: var(--blue500);
   --bar-var: var(--blue200);
@@ -60,5 +64,6 @@
   --bg: #111214;
   --card: var(--grey50);
   --fill: var(--grey100);
+  --toast: var(--grey200);
   color-scheme: dark;
 }
