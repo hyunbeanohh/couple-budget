@@ -1,0 +1,133 @@
+"use client";
+
+import { useCallback } from "react";
+import { md } from "@/lib/format";
+import { WHO } from "@/lib/constants";
+import type { FixedExpense, Income, Person, Transaction } from "@/lib/types";
+import { useLedger } from "./ledger";
+import { useUi } from "./ui";
+
+function newId(prefix: string): string {
+  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+/** 여러 화면에서 같이 쓰는 동작 (체크, 실행취소, 저장) */
+export function useLedgerActions() {
+  const { data, today, update, setPrefs } = useLedger();
+  const { showToast, openSheet } = useUi();
+
+  /** 항목 하나를 이전 상태로 되돌리는 실행취소 */
+  const restoreIncome = useCallback(
+    (prev: Income) => () =>
+      update((d) => {
+        d.incomes = d.incomes.map((i) => (i.id === prev.id ? prev : i));
+      }),
+    [update],
+  );
+
+  const restoreFixed = useCallback(
+    (prev: FixedExpense) => () =>
+      update((d) => {
+        d.fixed = d.fixed.map((f) => (f.id === prev.id ? prev : f));
+      }),
+    [update],
+  );
+
+  const toggleIncome = useCallback(
+    (id: string) => {
+      const prev = data.incomes.find((i) => i.id === id);
+      if (!prev) return;
+      const received = !prev.received;
+      update((d) => {
+        const i = d.incomes.find((x) => x.id === id);
+        if (!i) return;
+        i.received = received;
+        i.recvDate = received ? md(today) : null;
+      });
+      showToast(`${prev.name} ${received ? "입금 확인" : "입금 체크 해제"}`, restoreIncome(prev));
+    },
+    [data.incomes, today, update, showToast, restoreIncome],
+  );
+
+  /** 납부 체크. 금액 변동 항목은 실제 금액 입력 시트를 연다. */
+  const toggleFixed = useCallback(
+    (id: string, viewer: Person) => {
+      const prev = data.fixed.find((f) => f.id === id);
+      if (!prev) return;
+      if (!prev.paid && prev.varies) {
+        openSheet({ kind: "actual", id });
+        return;
+      }
+      update((d) => {
+        const f = d.fixed.find((x) => x.id === id);
+        if (!f) return;
+        if (f.paid) {
+          f.paid = false;
+          f.actual = null;
+          f.paidBy = null;
+          f.paidOn = null;
+        } else {
+          f.paid = true;
+          f.paidBy = viewer;
+          f.paidOn = md(today);
+        }
+      });
+      showToast(`${prev.name} ${prev.paid ? "체크 해제" : "납부 체크"}`, restoreFixed(prev));
+    },
+    [data.fixed, today, update, showToast, openSheet, restoreFixed],
+  );
+
+  const payFixedWithActual = useCallback(
+    (id: string, actual: number, viewer: Person) => {
+      const prev = data.fixed.find((f) => f.id === id);
+      if (!prev) return;
+      update((d) => {
+        const f = d.fixed.find((x) => x.id === id);
+        if (!f) return;
+        f.paid = true;
+        f.actual = actual;
+        f.paidBy = viewer;
+        f.paidOn = md(today);
+      });
+      showToast(`${prev.name} 납부 체크`, restoreFixed(prev));
+    },
+    [data.fixed, today, update, showToast, restoreFixed],
+  );
+
+  const addTransaction = useCallback(
+    (tx: Omit<Transaction, "id">) => {
+      const id = newId("t");
+      update((d) => {
+        d.tx.push({ ...tx, id });
+      });
+      return id;
+    },
+    [update],
+  );
+
+  const removeTransaction = useCallback(
+    (id: string) =>
+      update((d) => {
+        d.tx = d.tx.filter((t) => t.id !== id);
+      }),
+    [update],
+  );
+
+  const switchViewer = useCallback(
+    (viewer: Person) => {
+      setPrefs({ viewer });
+      showToast(`${WHO[viewer]} 화면으로 바꿨어요`);
+    },
+    [setPrefs, showToast],
+  );
+
+  return {
+    toggleIncome,
+    toggleFixed,
+    payFixedWithActual,
+    addTransaction,
+    removeTransaction,
+    switchViewer,
+    newId,
+  };
+}

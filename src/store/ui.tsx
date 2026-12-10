@@ -1,0 +1,80 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+/** 아래에서 올라오는 입력 시트 종류 */
+export type SheetState =
+  | { kind: "tx" }
+  | { kind: "fixed"; id: string | null }
+  | { kind: "actual"; id: string }
+  | { kind: "stock"; id: string | null }
+  | { kind: "money"; title: string; value: number; onSave: (value: number) => void };
+
+export interface ToastState {
+  id: number;
+  message: string;
+  undo?: () => void;
+}
+
+interface UiContextValue {
+  sheet: SheetState | null;
+  openSheet: (sheet: SheetState) => void;
+  closeSheet: () => void;
+  toast: ToastState | null;
+  /** 5초 동안 보이는 알림. undo를 주면 실행취소 버튼이 붙는다. */
+  showToast: (message: string, undo?: () => void) => void;
+  hideToast: () => void;
+}
+
+const UiContext = createContext<UiContextValue | null>(null);
+
+const TOAST_MS = 5000;
+
+export function UiProvider({ children }: { children: ReactNode }) {
+  const [sheet, setSheet] = useState<SheetState | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const hideToast = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((message: string, undo?: () => void) => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast({ id: Date.now(), message, undo });
+    timer.current = setTimeout(() => setToast(null), TOAST_MS);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const openSheet = useCallback((next: SheetState) => setSheet(next), []);
+  const closeSheet = useCallback(() => setSheet(null), []);
+
+  const value = useMemo(
+    () => ({ sheet, openSheet, closeSheet, toast, showToast, hideToast }),
+    [sheet, openSheet, closeSheet, toast, showToast, hideToast],
+  );
+
+  return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
+}
+
+export function useUi(): UiContextValue {
+  const ctx = useContext(UiContext);
+  if (!ctx) throw new Error("useUi는 UiProvider 안에서만 쓸 수 있어요");
+  return ctx;
+}
