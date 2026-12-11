@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { toIso, won } from "@/lib/format";
 import type { CategoryId, Transaction, TxType, Visibility } from "@/lib/types";
@@ -8,6 +8,8 @@ import { useLedgerActions } from "@/store/actions";
 import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
 import { MoneyInput, Sheet, SheetButtons } from "../ui";
+
+import styles from "./entry.module.css";
 
 const QUICK_AMOUNTS = [10_000, 50_000, 100_000];
 
@@ -24,6 +26,8 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
   const [date, setDate] = useState(item?.date ?? initial.date ?? toIso(today));
   const [vis, setVis] = useState<Visibility>(item?.vis ?? initial.vis ?? "shared");
 
+  const details = useRef<HTMLDetailsElement>(null);
+  const dateInput = useRef<HTMLInputElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const remove = () => {
     if (!item) return;
@@ -34,10 +38,13 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
 
   const save = () => {
     if (!Number.isSafeInteger(amount) || amount <= 0) {
+      document.getElementById("tx-amount")?.focus();
       showToast("금액을 입력해 주세요");
       return;
     }
     if (!date || ((date < toIso(period.start) || date > toIso(period.end)) && date !== item?.date)) {
+      if (details.current) details.current.open = true;
+      dateInput.current?.focus();
       showToast("가계부 기간 안의 날짜를 선택해 주세요");
       return;
     }
@@ -64,117 +71,88 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
   };
 
   if (confirmDelete && item) return (
-    <Sheet title="내역 삭제" onClose={closeSheet}>
+    <Sheet key="delete" title="내역 삭제" onClose={closeSheet}>
       <p>{item.date}의 {item.memo || (item.type === "income" ? "수입" : "지출")} 내역을 삭제할까요?</p>
       <SheetButtons onCancel={() => setConfirmDelete(false)} onSave={remove} saveLabel="삭제 확인" />
     </Sheet>
   );
 
+  const typeLabel = type === "expense" ? "지출" : "수입";
   return (
-    <Sheet title={item ? "지출·수입 수정" : "지출·수입 입력"} onClose={closeSheet}>
-      <div className="field">
-        <div className="seg">
-          {(["expense", "income"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={type === t ? "on" : ""}
-              aria-pressed={type === t}
-              onClick={() => setType(t)}
-            >
-              {t === "expense" ? "지출" : "수입"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="field">
-        <label htmlFor="tx-amount">금액</label>
-        <MoneyInput id="tx-amount" large autoFocus value={amount} onChange={setAmount} />
-        <div className="quick">
-          {QUICK_AMOUNTS.map((n) => (
-            <button key={n} type="button" onClick={() => setAmount((v) => v + n)}>
-              +{n / 10_000}만
-            </button>
-          ))}
-          <button type="button" onClick={() => setAmount(0)}>
-            지우기
-          </button>
-        </div>
-      </div>
-
-      {type === "expense" && (
-        <div className="field">
-          <label>분류</label>
-          <div className="opts">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`opt${cat === c.id ? " on" : ""}`}
-                aria-pressed={cat === c.id}
-                onClick={() => setCat(c.id)}
-              >
-                {c.name}
-              </button>
-            ))}
+    <Sheet key="entry" title={item ? "거래 수정" : "빠른 입력"} onClose={closeSheet} className={styles.entry}>
+      <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); save(); }}>
+        <div className={styles.scrollArea}>
+          <div className={styles.amountHeader}>
+            <label htmlFor="tx-amount">금액</label>
+            <div className={`seg ${styles.typePicker}`} role="group" aria-label="거래 종류">
+              {(["expense", "income"] as const).map(t => (
+                <button key={t} type="button" className={type === t ? "on" : ""} aria-pressed={type === t} onClick={() => setType(t)}>
+                  {t === "expense" ? "지출" : "수입"}
+                </button>
+              ))}
+            </div>
           </div>
+          <div className={styles.amount}>
+            <MoneyInput id="tx-amount" large autoFocus value={amount} onChange={setAmount} />
+            <span aria-hidden="true">원</span>
+          </div>
+          <div className={`quick ${styles.quick}`} aria-label="빠른 금액" role="group">
+            {QUICK_AMOUNTS.map(n => (
+              <button key={n} type="button" onClick={() => setAmount(v => v + n)}>+{n / 10_000}만</button>
+            ))}
+            <button type="button" onClick={() => setAmount(0)}>지우기</button>
+          </div>
+
+          {type === "expense" && (
+            <fieldset className={styles.group}>
+              <legend>분류</legend>
+              <div className={styles.categories}>
+                {CATEGORIES.map(c => (
+                  <button key={c.id} type="button" className={`opt${cat === c.id ? " on" : ""}`} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          <details ref={details} className={styles.details}>
+            <summary>
+              <span>
+                <strong>{date || "날짜 선택"} · {vis === "shared" ? "공동" : "나만 보기"}</strong>
+                <small>{memo.trim() || "메모 추가"}</small>
+              </span>
+              <span className={styles.disclosure}>상세</span>
+            </summary>
+            <div className={styles.extra}>
+              <div className="field">
+                <label htmlFor="tx-memo">메모</label>
+                <input id="tx-memo" className="input" placeholder="예: 마트 장보기" value={memo} onChange={e => setMemo(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="tx-date">날짜</label>
+                <input ref={dateInput} id="tx-date" className="input" type="date" value={date} min={toIso(period.start)} max={toIso(period.end)} onChange={e => setDate(e.target.value)} />
+              </div>
+              <fieldset className={styles.group}>
+                <legend>공개 범위</legend>
+                <div className="opts">
+                  {(["shared", "private"] as const).map(v => (
+                    <button key={v} type="button" className={`opt${vis === v ? " on" : ""}`} aria-pressed={vis === v} disabled={v === "private" && !!item && item.owner !== prefs.viewer} onClick={() => setVis(v)}>
+                      {v === "shared" ? "공동 (둘 다 보기)" : "나만 보기 (용돈에서)"}
+                    </button>
+                  ))}
+                </div>
+                <p className="sub">나만 보기 내역은 상대에게 보이지 않고 공동 남은 돈에서 빠지지 않아요.</p>
+              </fieldset>
+            </div>
+          </details>
+          {item && <div className="sheet-danger"><button className="btn danger block" type="button" onClick={() => setConfirmDelete(true)}>이 내역 삭제</button></div>}
         </div>
-      )}
-
-      <div className="field">
-        <label htmlFor="tx-memo">메모</label>
-        <input
-          id="tx-memo"
-          className="input"
-          placeholder="예: 마트 장보기"
-          value={memo}
-          onChange={(e) => setMemo(e.target.value)}
-        />
-      </div>
-
-      <div className="field">
-        <label htmlFor="tx-date">날짜</label>
-        <input
-          id="tx-date"
-          className="input"
-          type="date"
-          value={date}
-          min={toIso(period.start)}
-          max={toIso(period.end)}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </div>
-
-      <div className="field">
-        <label>누가 볼까요</label>
-        <div className="opts">
-          <button
-            type="button"
-            className={`opt${vis === "shared" ? " on" : ""}`}
-            aria-pressed={vis === "shared"}
-            onClick={() => setVis("shared")}
-          >
-            공동 (둘 다 보기)
-          </button>
-          <button
-            type="button"
-            className={`opt${vis === "private" ? " on" : ""}`}
-            aria-pressed={vis === "private"}
-            disabled={!!item && item.owner !== prefs.viewer}
-            onClick={() => setVis("private")}
-          >
-            나만 보기 (용돈에서)
-          </button>
+        <div className={styles.actions}>
+          <button type="button" className="btn ghost" onClick={closeSheet}>취소</button>
+          <button type="submit" className="btn">{typeLabel} {item ? "수정 저장" : "저장"}</button>
         </div>
-        <div className="sub" style={{ marginTop: 6 }}>
-          나만 보기는 상대에게 안 보이고, 공동 남은 돈에서도 빠지지 않아요 (용돈으로 이미
-          빠졌으니까요).
-        </div>
-      </div>
-
-      <SheetButtons onCancel={closeSheet} onSave={save} />
-      {item && <div className="sheet-danger"><button className="btn danger block" type="button" onClick={() => setConfirmDelete(true)}>이 내역 삭제</button></div>}
+      </form>
     </Sheet>
   );
 }
