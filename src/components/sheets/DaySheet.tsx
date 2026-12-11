@@ -17,7 +17,7 @@ export function DaySheet({ view }: { view: DayView }) {
   const { date, type } = view;
   const day = fromIso(date);
   const label = type === "income" ? "수입" : "지출";
-  const transactions = visibleTransactions(data, prefs.viewer).filter(t => t.date === date);
+  const transactions = visibleTransactions(data, prefs.viewer).filter(t => t.date === date && (!view.filter || t.vis === view.filter));
   const items = transactions.filter(t => t.type === type);
   const total = (kind: TxType) => won(transactions.reduce((n, t) => n + (t.type === kind ? t.amount : 0), 0), prefs.hide);
   const isDue = (n: number) => toIso(dueDateInPeriod(n, period, data.startDay)) === date;
@@ -32,6 +32,6 @@ export function DaySheet({ view }: { view: DayView }) {
     </div>
     {items.length ? items.map(tx => <TxRow key={tx.id} tx={tx} onEdit={() => openSheet({ kind: "tx", id: tx.id, returnTo: view })} />) : <p className="empty">이 날 입력한 {label}이 없어요.</p>}
     {schedule.length > 0 && <div className="note"><b>{type === "income" ? "급여 일정" : "고정지출 일정"} · 입력 합계와 별도</b>{schedule.map(s => <div className="between" key={s.id}><span>{s.name} · {s.status}</span><span className="num">{won(s.amount, prefs.hide)}</span></div>)}</div>}
-    <div className="sheetbtns"><button type="button" className="btn ghost" onClick={closeSheet}>닫기</button><button type="button" className="btn" onClick={() => openSheet({ kind: "tx", date, type, returnTo: view })}>+ {label} 추가</button></div>
+    <div className="sheetbtns"><button type="button" className="btn ghost" onClick={closeSheet}>닫기</button><button type="button" className="btn" onClick={() => openSheet({ kind: "tx", date, type, vis: view.filter, returnTo: view })}>+ {label} 추가</button></div>
   </Sheet>;
 }

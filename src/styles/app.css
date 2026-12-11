@@ -1008,3 +1008,22 @@ button {
     display: none;
   }
 }
+
+/* 좁은 화면에서도 달력 7열과 카드가 부모 너비 안에 머문다. */
+.cal { grid-template-columns: repeat(7, minmax(0,1fr)); }
+.cell, .grid > *, .main { min-width: 0; }
+.cell .e { max-width: 100%; }
+@media (max-width:639px) {
+  .grid { grid-template-columns:minmax(0,1fr); }
+  .main { padding-inline:12px; }
+  .card { padding:14px; }
+  .top { gap:2px; padding-block:7px; }
+  .top .iconbtn, .menu { width:44px; height:44px; }
+  .card h3 .more { min-height:44px; padding-inline:4px; display:inline-flex; align-items:center; }
+  .card h3:has(.more) { margin-bottom:4px; }
+  .seg button,.fchip { min-height:44px; }
+  .cell { min-height:54px; padding:4px 2px; }
+  .cell .e { font-size:10px; }
+  .check:is(button),button.switch { position:relative; }
+  .check:is(button)::before,button.switch::before { content:""; position:absolute; inset:50% auto auto 50%; width:44px; height:44px; transform:translate(-50%,-50%); }
+}

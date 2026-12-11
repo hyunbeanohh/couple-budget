@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="logo">또부가</div>
         <nav aria-label="주 메뉴">
           {[...NAV, { href: "/settings", label: "설정", icon: "gear" as IconName }].map((n) => (
-            <Link key={n.href} href={n.href} className={isActive(n.href) ? "on" : ""}>
+            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={isActive(n.href) ? "on" : ""}>
               <Icon name={n.icon} />
               <span>{n.label}</span>
             </Link>
@@ -105,17 +105,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </header>
 
-        <div className="mtop-viewer">
-          <span className="sub">시연용: 누구 화면으로 볼지</span>
-          {viewerSwitch}
-        </div>
-
         <main>{ready ? children : <div className="loading">불러오는 중…</div>}</main>
       </div>
 
       <nav className="tabs" aria-label="하단 메뉴">
         {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={isActive(n.href) ? "on" : ""}>
+          <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={isActive(n.href) ? "on" : ""}>
             <Icon name={n.icon} />
             <span>{n.label}</span>
           </Link>

@@ -70,7 +70,7 @@ export default function TransactionsPage() {
 
       <section className="card">
         {mode === "cal" ? (
-          <TxCalendar list={list} defaultVis={filter === "private" ? "private" : "shared"} />
+          <TxCalendar list={list} filter={filter === "all" ? undefined : filter} />
         ) : groups.size ? (
           [...groups.entries()].map(([date, items]) => {
             const d = fromIso(date);

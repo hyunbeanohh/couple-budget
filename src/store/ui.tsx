@@ -13,7 +13,7 @@ import {
 
 import type { TxType, Visibility } from "@/lib/types";
 
-export type DayView = { kind: "day"; date: string; type: TxType };
+export type DayView = { kind: "day"; date: string; type: TxType; filter?: Visibility };
 
 /** 아래에서 올라오는 입력 시트 종류 */
 export type SheetState =

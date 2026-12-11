@@ -5,152 +5,55 @@ import { FixedRow, IncomeRow } from "@/components/rows";
 import { TxCalendar } from "@/components/TxCalendar";
 import { useAnimatedNumber } from "@/components/useAnimatedNumber";
 import { monthTotals, spendingByCategory, visibleTransactions } from "@/lib/calc";
-import { getCategory, HOME_BUDGET_CATEGORIES } from "@/lib/constants";
-import { won } from "@/lib/format";
+import { CATEGORIES } from "@/lib/constants";
+import { toIso, won } from "@/lib/format";
 import { dueDateInPeriod } from "@/lib/period";
 import { useLedger } from "@/store/ledger";
+import styles from "./home.module.css";
 
 export default function HomePage() {
-  const { data, prefs, period } = useLedger();
-  const hide = prefs.hide;
+  const { data, prefs, period, today } = useLedger();
   const totals = monthTotals(data);
-  const animatedLeft = useAnimatedNumber(totals.planLeft);
-
-  const base = Math.max(totals.plan, 1);
-  const fixedPct = (totals.fixedPaid / base) * 100;
-  const varPct = (totals.sharedVar / base) * 100;
-
-  const dueOf = (day: number) => dueDateInPeriod(day, period, data.startDay).getTime();
-  const upcoming = data.fixed
-    .filter((f) => !f.paid)
-    .sort((a, b) => dueOf(a.day) - dueOf(b.day))
-    .slice(0, 3);
-
+  const balance = useAnimatedNumber(totals.nowLeft);
+  const money = (n: number) => won(n, prefs.hide);
+  const due = (day: number) => dueDateInPeriod(day, period, data.startDay);
+  const pendingSalary = data.incomes.filter(i => !i.received);
+  const received = data.incomes.filter(i => i.received);
+  const unpaid = data.fixed.filter(f => !f.paid).sort((a,b) => +due(a.day) - +due(b.day));
+  const todayKey = toIso(today);
+  const dueToday = [...unpaid, ...pendingSalary].filter(x => toIso(due(x.day)) === todayKey).length;
   const spending = spendingByCategory(data);
-  const visible = visibleTransactions(data, prefs.viewer);
-
-  const notReceived = data.incomes.filter((i) => !i.received);
-  const nowLeftNote = notReceived.length
-    ? `${notReceived.map((i) => i.name).join(", ")} 입금 전 기준`
-    : "급여 모두 입금됨";
-
-  return (
-    <div className="grid home">
-      <section className="card hero">
-        <div className="label">{period.label} 남은 돈 (계획)</div>
-        <div className="big num">{won(animatedLeft, hide)}</div>
-        <div className="sub num">
-          급여 {won(totals.plan, hide)} − 낸 고정지출 {won(totals.fixedPaid, hide)} − 공동 변동지출{" "}
-          {won(totals.sharedVar, hide)}
-        </div>
-        <div className="stack" aria-hidden="true">
-          <i style={{ width: `${fixedPct}%`, background: "var(--bar-fixed)" }} />
-          <i style={{ width: `${varPct}%`, background: "var(--bar-var)" }} />
-        </div>
-        <div className="legend">
-          <span>
-            <i className="dot" style={{ background: "var(--bar-fixed)" }} />낸 고정지출
-          </span>
-          <span>
-            <i className="dot" style={{ background: "var(--bar-var)" }} />변동지출
-          </span>
-          <span>
-            <i className="dot" style={{ background: "var(--line)" }} />남은 돈
-          </span>
-        </div>
-        <div className="split">
-          <div className="pill">
-            <div className="sub">지금 쓸 수 있는 돈</div>
-            <div className="v num">{won(totals.nowLeft, hide)}</div>
-            <div className="sub">{nowLeftNote}</div>
-          </div>
-          <div className="pill">
-            <div className="sub">고정지출 다 내면</div>
-            <div className="v num">{won(totals.planLeft - totals.fixedUnpaid, hide)}</div>
-            <div className="sub num">안 낸 고정지출 {won(totals.fixedUnpaid, hide)}</div>
-          </div>
-        </div>
-      </section>
-
-      <section className="card">
-        <h3>급여 입금 확인</h3>
-        {data.incomes.map((i) => (
-          <IncomeRow key={i.id} income={i} />
-        ))}
-      </section>
-
-      <section className="card w2">
-        <h3>
-          다가오는 고정지출
-          <Link className="more" href="/fixed">
-            전체 보기
-          </Link>
-        </h3>
-        {upcoming.length ? (
-          upcoming.map((f) => <FixedRow key={f.id} item={f} />)
-        ) : (
-          <div className="empty">이번 달 고정지출을 모두 냈어요</div>
-        )}
-      </section>
-
-      <section className="card">
-        <h3>
-          이번 달 예산
-          <Link className="more" href="/settings">
-            예산 설정
-          </Link>
-        </h3>
-        {HOME_BUDGET_CATEGORIES.map((id) => {
-          const spent = spending[id] ?? 0;
-          const budget = data.budgets[id] || 1;
-          const ratio = spent / budget;
-          const tone = ratio > 1 ? "over" : ratio >= 0.8 ? "warn" : "";
-          return (
-            <div key={id} style={{ marginBottom: 12 }}>
-              <div className="between">
-                <span style={{ fontSize: 14, fontWeight: 600 }}>{getCategory(id).name}</span>
-                <span className="sub num">
-                  {won(spent, hide)} / {won(data.budgets[id] ?? 0, hide)}
-                </span>
-              </div>
-              <div className="bar">
-                <i className={tone} style={{ width: `${Math.min(ratio, 1) * 100}%` }} />
-              </div>
-            </div>
-          );
-        })}
-      </section>
-
-      <section className="card">
-        <h3>공동 목표</h3>
-        {data.goals.map((g) => {
-          const ratio = g.target ? g.now / g.target : 0;
-          return (
-            <div key={g.id} style={{ marginBottom: 14 }}>
-              <div className="between">
-                <span style={{ fontSize: 14, fontWeight: 600 }}>{g.name}</span>
-                <span className="sub num">{Math.round(ratio * 100)}%</span>
-              </div>
-              <div className="bar">
-                <i style={{ width: `${Math.min(ratio, 1) * 100}%` }} />
-              </div>
-              <div className="sub num" style={{ marginTop: 4 }}>
-                {won(g.now, hide)} / {won(g.target, hide)}
-              </div>
-            </div>
-          );
-        })}
-      </section>
-
-      <section className="card w2">
-        <h3>
-          최근 내역
-          <Link className="more" href="/transactions">
-            전체 보기
-          </Link>
-        </h3>
-        <TxCalendar list={visible} dayDialog />
-      </section>
-    </div>
-  );
+  const budgetAlerts = CATEGORIES.filter(c => !!data.budgets[c.id] && (spending[c.id] ?? 0) >= data.budgets[c.id] * 0.8);
+  return <div className={styles.home}>
+    <section className={`card ${styles.balance}`}>
+      <h1 className={styles.label}>지금 쓸 수 있는 돈</h1>
+      <div className="big num">{money(balance)}</div>
+      <details className={styles.calc}><summary>잔액 계산 기준</summary>
+        <div className="setrow"><span>입금된 수입</span><b>{money(totals.received)}</b></div>
+        <div className="setrow"><span>낸 고정지출</span><b>− {money(totals.fixedPaid)}</b></div>
+        <div className="setrow"><span>공동 변동지출</span><b>− {money(totals.sharedVar)}</b></div>
+        <div className="setrow"><span>미입금 급여까지 포함한 계획 잔액</span><b>{money(totals.planLeft)}</b></div>
+        <div className="setrow"><span>고정지출까지 모두 낸 뒤</span><b>{money(totals.planLeft - totals.fixedUnpaid)}</b></div>
+      </details>
+      {dueToday > 0 && <a className={styles.textLink} href="#home-tasks">오늘 확인할 급여·납부 {dueToday}건 보기</a>}
+    </section>
+    <section className={`card ${styles.calendar}`}><h3>날짜별 내역<Link className="more" href="/transactions">전체 보기</Link></h3>
+      <TxCalendar list={visibleTransactions(data, prefs.viewer)} />
+    </section>
+    <section id="home-tasks" className={`card ${styles.tasks}`}><h3>확인할 일<Link className="more" href="/fixed">고정지출 보기</Link></h3>
+      {pendingSalary.map(i => <IncomeRow key={i.id} income={i} />)}
+      {unpaid.slice(0,3).map(f => <FixedRow key={f.id} item={f} />)}
+      {unpaid.length > 3 && <Link className={styles.textLink} href="/fixed">미납 {unpaid.length}건 전체 보기</Link>}
+      {!pendingSalary.length && !unpaid.length && <p className="sub">이번 기간의 급여 입금과 납부를 모두 확인했어요.</p>}
+      {received.length > 0 && <details className={styles.calc}><summary>입금 확인한 급여 {received.length}건</summary>{received.map(i => <IncomeRow key={i.id} income={i} />)}</details>}
+    </section>
+    <section className={`card ${styles.progress}`}>
+      <h3>예산과 공동 목표<Link className="more" href="/settings">설정</Link></h3>
+      {budgetAlerts.map(c => <p className="sub" key={c.id}>{c.name} 예산 {Math.round((spending[c.id] ?? 0) / data.budgets[c.id] * 100)}% 사용</p>)}
+      <details className={styles.calc}><summary>예산·목표 진행률 보기</summary>
+        {CATEGORIES.map(c => <div className="setrow" key={c.id}><span>{c.name}</span><span className="num">{money(spending[c.id] ?? 0)} / {money(data.budgets[c.id] ?? 0)}</span></div>)}
+        {data.goals.map(g => <div className="setrow" key={g.id}><b>{g.name}</b><span className="num">{g.target ? Math.round(100 * g.now / g.target) : 0}%</span></div>)}
+      </details>
+    </section>
+  </div>;
 }
