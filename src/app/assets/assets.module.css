@@ -1,0 +1,13 @@
+.group .mobileHeading { display: none; }
+@media (max-width: 1023px) {
+  .group { min-width: 0; padding-block: 6px; align-self: start; }
+  .group .desktopHeading, .folded { display: none; }
+  .group .mobileHeading { display: block; margin: 0; }
+  .groupButton { width: 100%; display: flex; align-items: center; gap: 10px; padding-block: 10px; min-height: 48px; text-align: start; color: var(--fg); font-weight: 700; }
+  .groupTotal { margin-inline-start: auto; color: var(--sub); font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .chevron { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--sub); border-bottom: 2px solid var(--sub); transform: rotate(45deg); margin: -4px 4px 0; }
+  .groupButton[aria-expanded=true] .chevron { transform: rotate(225deg); margin-top: 4px; }
+  .page button:not([role=switch]), .page select { min-height: 44px; min-width: 44px; }
+  .page button[role=switch]::before { content: ''; position: absolute; inset: -8px 0; }
+  .page :is(button, select):focus-visible { outline: 2px solid var(--brand-weak-fg); outline-offset: 2px; }
+}

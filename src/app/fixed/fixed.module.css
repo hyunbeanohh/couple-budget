@@ -1,0 +1,16 @@
+.page .mobileHeading, .noUnpaid, .paidToggle { display: none; }
+@media (max-width: 1023px) {
+  .page .mobileHeading { display: block; margin: 16px 0 4px; }
+  .noUnpaid { display: block; font-size: 14px; color: var(--sub); }
+  .paidToggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px; background: var(--fill); color: var(--fg); border-radius: 10px; }
+  .paidToggle span { font-size: 13px; color: var(--sub); }
+  .folded { display: none; }
+  .page button { min-height: 44px; min-width: 44px; }
+  .page :global(.item) { column-gap: 6px; }
+  .page button:focus-visible { outline: 2px solid var(--brand-weak-fg); outline-offset: 2px; }
+}
+@media (max-width: 480px) {
+  .page :global(.item) { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; row-gap: 4px; }
+  .page :global(.item .amt) { grid-column: 2; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+  .page :global(.item .menu) { grid-column: 3; grid-row: 1 / span 2; }
+}

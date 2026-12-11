@@ -7,6 +7,8 @@ import { CATEGORIES } from "@/lib/constants";
 import { pct, won } from "@/lib/format";
 import { useLedger } from "@/store/ledger";
 
+import styles from "./stats.module.css";
+
 export default function StatsPage() {
   const { data, prefs, period } = useLedger();
   const hide = prefs.hide;
@@ -27,7 +29,20 @@ export default function StatsPage() {
 
   return (
     <div className="grid">
-      <section className="card span2">
+      <section className={`card span2 ${styles.monthCard}`}>
+        <div className={styles.mobileSummary}>
+          <div className={styles.summaryHead}>
+            <h2>월 요약</h2>
+            <select className="btn ghost" aria-label="요약할 월 선택" value={selected} onChange={(e) => setSelected(Number(e.target.value))}>
+              {series.map((month, i) => <option key={i} value={i}>{month.label}{month.current ? " (진행 중)" : ""}</option>)}
+            </select>
+          </div>
+          <dl className={styles.totals}>
+            <div><dt>{current.current ? "예정 수입" : "수입"}</dt><dd>{won(current.inc, hide)}</dd></div>
+            <div><dt>{current.current ? "현재까지 지출" : "지출"}</dt><dd>{won(current.exp, hide)}</dd></div>
+            <div><dt>저축률</dt><dd>{current.current ? "기간 종료 후 계산" : pct(savingRate(current))}</dd></div>
+          </dl>
+        </div>
         <h3>
           월별 수입·지출
           <span className="legend">
@@ -46,7 +61,7 @@ export default function StatsPage() {
           </span>
         </h3>
         <MonthlyBarChart data={series} selected={selected} onSelect={setSelected} />
-        <div className="tip num">
+        <div className={`tip num ${styles.desktopTip}`}>
           <b>
             {current.label}
             {current.current ? " (진행 중)" : ""}

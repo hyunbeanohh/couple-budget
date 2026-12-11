@@ -6,9 +6,24 @@ import { visibleTransactions } from "@/lib/calc";
 import { CATEGORIES, getCategory, WHO } from "@/lib/constants";
 import { md, toIso, won } from "@/lib/format";
 import type { NotifSettings } from "@/lib/types";
+import { useLedgerActions } from "@/store/actions";
 import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
 import { SettingsEditor, type Editor } from "./SettingsEditor";
+
+import styles from "./settings.module.css";
+
+function SettingsGroup({ id, title, description, initialOpen = false, children }: {
+  id: string; title: string; description: string; initialOpen?: boolean; children: ReactNode;
+}) {
+  const [open, setOpen] = useState(initialOpen);
+  return <section className={styles.group} aria-label={title}>
+    <h2 className={styles.heading}><button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <span>{title}<small>{description}</small></span><span className={styles.foldLabel}>{open ? "접기" : "펼치기"}</span>
+    </button></h2>
+    <div id={id} className={styles.groupBody} data-open={open}>{children}</div>
+  </section>;
+}
 
 const notifications: [keyof NotifSettings, string][] = [
   ["due", "납부일 하루 전"], ["salary", "급여일 입금 확인"], ["budget", "예산 80% 도달"], ["partner", "배우자의 납부 체크"],
@@ -27,6 +42,7 @@ function csvCell(value: string | number) {
 
 export default function SettingsPage() {
   const { data, prefs, today, period, setPrefs, update } = useLedger();
+  const { switchViewer } = useLedgerActions();
   const { showToast } = useUi();
   const [editor, setEditor] = useState<Editor | null>(null);
   const money = (value: number) => won(value, prefs.hide);
@@ -50,14 +66,24 @@ export default function SettingsPage() {
     showToast("내역 CSV를 내려받도록 요청했어요");
   }
 
-  return <div className="grid">
+  return <div className={`grid ${styles.page}`}>
+    <SettingsGroup id="settings-household" title="가구 설정" description="멤버 전환 · 가계부 기간" initialOpen>
     <section className="card"><h3>가구와 기간</h3>
+      <div className={`setrow ${styles.viewer}`}>
+        <div>시연용 화면 전환<div className="sub">누구의 가계부를 볼까요?</div></div>
+        <div className="seg" role="group" aria-label="시연용 화면 선택">
+          {(["me", "wife"] as const).map(person => <button type="button" key={person} aria-pressed={prefs.viewer === person}
+            className={prefs.viewer === person ? "on" : ""} onClick={() => switchViewer(person)}>{WHO[person]}</button>)}
+        </div>
+      </div>
       <div className="setrow"><span>가계부 이름</span><b>또부가</b></div>
       <div className="setrow"><div>한 달 시작일<div className="sub">매월 1일부터 28일 중 선택</div></div><EditButton label="한 달 시작일 변경" onClick={() => setEditor({ kind: "period", day: data.startDay })}>매월 {data.startDay}일</EditButton></div>
       <div className="setrow"><div>이번 기간<div className="sub">끝나는 달을 기준으로 표시해요</div></div><b>{md(period.start)} ~ {md(period.end)} ({period.label})</b></div>
       <div className="setrow"><span>멤버</span><div><PersonChip who="me" /> <PersonChip who="wife" /></div></div>
       <p className="note">이 브라우저에서 두 사람의 화면을 전환하는 시연용 가계부예요. 계정 초대나 기기 간 동기화는 지원하지 않아요.</p>
     </section>
+    </SettingsGroup>
+    <SettingsGroup id="settings-money" title="가계 관리" description="급여 · 분류별 예산 · 공동 목표">
     <section className="card"><h3>급여</h3>
       {data.incomes.map(i => <div className="setrow" key={i.id}><div>{i.name}<div className="sub">매월 {i.day}일</div></div><EditButton label={`${i.name} 급여일과 금액 변경`} onClick={() => setEditor({ kind: "income", income: i })}>{money(i.amount)}</EditButton></div>)}
       <p className="note">급여일을 바꿔도 가계부의 한 달 시작일은 바뀌지 않아요.</p>
@@ -70,6 +96,8 @@ export default function SettingsPage() {
       {!data.goals.length && <div className="empty">등록된 목표가 없어요</div>}
       <button type="button" className="btn block ghost" onClick={() => setEditor({ kind: "goal" })}>+ 공동 목표 추가</button>
     </section>
+    </SettingsGroup>
+    <SettingsGroup id="settings-preferences" title="환경과 데이터" description="알림 · 화면 설정 · 내역 내보내기">
     <section className="card"><h3>알림 설정</h3>
       {notifications.map(([key, label]) => <div className="setrow" key={key}><span>{label}</span><Switch label={label} on={data.notif[key]} onToggle={() => update(d => { d.notif[key] = !d.notif[key]; })} /></div>)}
       <p className="note">지금은 알림 설정만 저장돼요. 푸시 알림은 발송하지 않아요.</p>
@@ -85,6 +113,7 @@ export default function SettingsPage() {
       <div className="setrow"><div>토스증권 연동<div className="sub">주식은 자산 화면에서 직접 입력해요.</div></div><span className="chip">보류 중</span></div>
       <div className="setrow"><div>예시 데이터로 초기화<div className="sub">이 기기에서 입력한 가계부를 교체해요.</div></div><button type="button" className="btn danger sm" onClick={() => setEditor({ kind: "reset" })}>초기화</button></div>
     </section>
+    </SettingsGroup>
     {editor && <SettingsEditor editor={editor} onClose={() => setEditor(null)} />}
   </div>;
 }

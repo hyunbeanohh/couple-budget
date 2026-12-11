@@ -1,0 +1,19 @@
+.group, .groupBody { display: contents; }
+.heading, .page .viewer { display: none; }
+@media (max-width: 1023px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .group { display: block; background: var(--card); border-radius: var(--radius); }
+  .heading { display: block; margin: 0; }
+  .heading button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; text-align: start; font-size: 16px; font-weight: 700; }
+  .heading small, .foldLabel { color: var(--sub); font-weight: 500; font-size: 13px; }
+  .heading small { display: block; margin-top: 4px; }
+  .foldLabel { flex: none; }
+  .groupBody { display: block; }
+  .groupBody[data-open=false] { display: none; }
+  .groupBody > section { margin: 0 18px; padding: 16px 0; border-top: 1px solid var(--line); border-radius: 0; }
+  .page .viewer { display: flex; }
+  .page button:not([role=switch]), .page select { min-height: 44px; min-width: 44px; }
+  .page button[role=switch]::before { content: ''; position: absolute; inset: -8px 0; }
+  .page :global(.setrow) { flex-wrap: wrap; }
+  .page :is(button, select):focus-visible { outline: 2px solid var(--brand-weak-fg); outline-offset: 2px; }
+}

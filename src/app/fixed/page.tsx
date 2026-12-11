@@ -10,6 +10,8 @@ import type { Payer } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
 
+import styles from "./fixed.module.css";
+
 type Filter = "all" | Payer;
 const FILTERS: Filter[] = ["all", "me", "wife", "joint"];
 
@@ -17,6 +19,7 @@ export default function FixedPage() {
   const { data, prefs, period } = useLedger();
   const { openSheet } = useUi();
   const [filter, setFilter] = useState<Filter>("all");
+  const [showPaid, setShowPaid] = useState(false);
   const hide = prefs.hide;
   const totals = monthTotals(data);
 
@@ -24,11 +27,13 @@ export default function FixedPage() {
   const list = data.fixed
     .filter((f) => filter === "all" || f.payer === filter)
     .sort((a, b) => Number(a.paid) - Number(b.paid) || dueOf(a.day) - dueOf(b.day));
+  const unpaid = list.filter((item) => !item.paid);
+  const paid = list.filter((item) => item.paid);
   const paidCount = data.fixed.filter((f) => f.paid).length;
   const total = data.fixed.length;
 
   return (
-    <div className="grid">
+    <div className={`grid ${styles.page}`}>
       <section className="card span2">
         <div className="between">
           <div>
@@ -66,7 +71,20 @@ export default function FixedPage() {
         </div>
 
         {list.length ? (
-          list.map((f) => <FixedRow key={f.id} item={f} />)
+          <>
+            <h3 className={styles.mobileHeading}>미납 {unpaid.length}건</h3>
+            {unpaid.map((f) => <FixedRow key={f.id} item={f} />)}
+            {!unpaid.length && <p className={styles.noUnpaid}>미납 항목이 없어요.</p>}
+            {paid.length > 0 && <>
+              <button type="button" className={styles.paidToggle} aria-expanded={showPaid}
+                aria-controls="fixed-paid-items" onClick={() => setShowPaid(!showPaid)}>
+                <strong>납부 완료 {paid.length}건</strong><span>{showPaid ? "접기" : "펼치기"}</span>
+              </button>
+              <div id="fixed-paid-items" className={showPaid ? undefined : styles.folded}>
+                {paid.map((f) => <FixedRow key={f.id} item={f} />)}
+              </div>
+            </>}
+          </>
         ) : (
           <div className="empty">항목이 없어요</div>
         )}
