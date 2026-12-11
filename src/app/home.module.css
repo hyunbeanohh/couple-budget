@@ -1,7 +1,6 @@
 .home { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); align-items:start; }
 .home > section {min-width:0;}
 .label {font-size:15px;font-weight:650;color:var(--sub);}
-.balance {border-top:3px solid var(--brand);}
 .calc summary,.textLink {min-height:44px;align-content:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--brand-weak-fg);}
 .calc[open] summary {margin-bottom:4px;}
 .textLink {display:block;}
