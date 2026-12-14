@@ -688,9 +688,8 @@ button {
 
 /* ---------- 하단 탭 (모바일) ---------- */
 /*
- * 화면 끝에 붙지 않고 떠 있는 캡슐형 유리 탭 바.
- * 뒤 내용을 흐리게 비추고, 선택한 탭은 안쪽의 밝은 유리 알약으로 표시한다.
- * 추가 버튼은 같은 높이의 원형 버튼으로 오른쪽에 따로 둔다.
+ * 탭 바 자체는 GlassTabBar(glassTabBar.module.css)가 그린다.
+ * 여기서는 탭 바와 추가 버튼이 함께 쓰는 위치 값과 추가 버튼만 정의한다.
  */
 :root {
   --dock-h: 64px;
@@ -698,53 +697,6 @@ button {
   --dock-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
-.tabs {
-  position: fixed;
-  left: var(--dock-gap);
-  right: calc(var(--dock-gap) * 2 + var(--dock-h) - 4px);
-  bottom: var(--dock-bottom);
-  z-index: 30;
-  height: var(--dock-h);
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
-  padding: 5px;
-  border-radius: 999px;
-  isolation: isolate;
-  background: var(--glass-solid);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-gloss);
-}
-
-.tabs a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  border-radius: 999px;
-  font-size: 10.5px;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  color: var(--sub);
-  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
-}
-
-.tabs a svg {
-  width: 22px;
-  height: 22px;
-}
-
-.tabs a.on {
-  color: var(--fg);
-  font-weight: 650;
-  background: var(--glass-active);
-  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-gloss),
-    0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.tabs a:focus-visible,
 .fab:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
@@ -774,21 +726,6 @@ button {
 .fab svg {
   width: 26px;
   height: 26px;
-}
-
-/* 흐림을 지원하는 브라우저만 반투명하게. 지원하지 않으면 거의 불투명한 바를 쓴다. */
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .tabs {
-    background: var(--glass);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .tabs {
-    background: var(--glass-solid);
-  }
 }
 
 /* ---------- 입력 시트 ---------- */
@@ -1026,7 +963,6 @@ button {
     padding: 0 10px;
   }
 
-  .tabs,
   .fab,
   .mtop-viewer,
   .mbrand {

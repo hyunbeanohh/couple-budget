@@ -9,11 +9,12 @@ import type { Person } from "@/lib/types";
 import { useLedgerActions } from "@/store/actions";
 import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
+import { GlassTabBar, type GlassTabItem } from "./GlassTabBar";
 import { Icon, type IconName } from "./Icon";
 import { SheetHost } from "./SheetHost";
 import { Toast } from "./Toast";
 
-const NAV: { href: string; label: string; icon: IconName }[] = [
+const NAV: GlassTabItem[] = [
   { href: "/", label: "홈", icon: "home" },
   { href: "/fixed", label: "고정지출", icon: "fixed" },
   { href: "/transactions", label: "내역", icon: "list" },
@@ -108,14 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main>{ready ? children : <div className="loading">불러오는 중…</div>}</main>
       </div>
 
-      <nav className="tabs" aria-label="하단 메뉴">
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={isActive(n.href) ? "on" : ""}>
-            <Icon name={n.icon} />
-            <span>{n.label}</span>
-          </Link>
-        ))}
-      </nav>
+      <GlassTabBar items={NAV} activeHref={pathname} />
       <button type="button" className="fab" aria-label="지출·수입 입력" onClick={openInput}>
         <Icon name="plus" />
       </button>
