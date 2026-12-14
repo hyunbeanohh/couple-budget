@@ -50,6 +50,14 @@
   --wife-fg: var(--purple600);
 
   --radius: 16px;
+
+  /* 유리 탭 바 */
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-solid: rgba(255, 255, 255, 0.96);
+  --glass-active: rgba(255, 255, 255, 0.9);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-gloss: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 8px 28px rgba(25, 31, 40, 0.14);
 }
 
 /* 다크 모드: 공식 문서에 전체 값이 없어 근사값 사용 */
@@ -65,5 +73,11 @@
   --card: var(--grey50);
   --fill: var(--grey100);
   --toast: var(--grey200);
+  --glass: rgba(36, 38, 43, 0.62);
+  --glass-solid: rgba(36, 38, 43, 0.97);
+  --glass-active: rgba(255, 255, 255, 0.12);
+  --glass-edge: rgba(255, 255, 255, 0.12);
+  --glass-gloss: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
