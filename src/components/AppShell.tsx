@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app">
       <aside className="side">
-        <div className="logo">또부가</div>
+        <div className="logo">똔똔 가계부</div>
         <nav aria-label="주 메뉴">
           {[...NAV, { href: "/settings", label: "설정", icon: "gear" as IconName }].map((n) => (
             <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={isActive(n.href) ? "on" : ""}>
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="main">
         <header className="top">
           <div className="period">
-            <span className="mbrand">또부가</span>
+            <span className="mbrand">똔똔 가계부</span>
             <b>{period.label} 가계부</b>
             <span>
               {md(period.start)} ~ {md(period.end)} · 급여일 {data.startDay}일 기준

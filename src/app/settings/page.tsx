@@ -58,7 +58,7 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `또부가-내역-${toIso(today)}.csv`;
+    link.download = `똔똔가계부-내역-${toIso(today)}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -76,7 +76,7 @@ export default function SettingsPage() {
             className={prefs.viewer === person ? "on" : ""} onClick={() => switchViewer(person)}>{WHO[person]}</button>)}
         </div>
       </div>
-      <div className="setrow"><span>가계부 이름</span><b>또부가</b></div>
+      <div className="setrow"><span>가계부 이름</span><b>똔똔 가계부</b></div>
       <div className="setrow"><div>한 달 시작일<div className="sub">매월 1일부터 28일 중 선택</div></div><EditButton label="한 달 시작일 변경" onClick={() => setEditor({ kind: "period", day: data.startDay })}>매월 {data.startDay}일</EditButton></div>
       <div className="setrow"><div>이번 기간<div className="sub">끝나는 달을 기준으로 표시해요</div></div><b>{md(period.start)} ~ {md(period.end)} ({period.label})</b></div>
       <div className="setrow"><span>멤버</span><div><PersonChip who="me" /> <PersonChip who="wife" /></div></div>

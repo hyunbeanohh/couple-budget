@@ -4,9 +4,9 @@ import { THEME_INIT_SCRIPT } from "@/lib/storage";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "또부가",
+  title: "똔똔 가계부",
   description: "부부가 함께 쓰는 가계부",
-  applicationName: "또부가",
+  applicationName: "똔똔 가계부",
 };
 
 export const viewport: Viewport = {

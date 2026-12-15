@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>또부가 - 화면 시안 (프로토타입)</title>
+<title>똔똔 가계부 - 화면 시안 (프로토타입)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 색상 토큰: 토스 디자인 시스템(TDS) 공개 팔레트 기준
@@ -205,14 +205,14 @@ button{cursor:pointer;border:0;background:none;padding:0}
 <body>
 <div class="app" id="app">
   <aside class="side">
-    <div class="logo">또부가</div>
+    <div class="logo">똔똔 가계부</div>
     <nav id="sidenav"></nav>
     <button class="btn block addbtn" data-act="openTx">+ 지출·수입 입력</button>
     <div class="foot">시안용 예시 데이터입니다.<br>기준일: 2026-12-10</div>
   </aside>
   <div class="main">
     <header class="top">
-      <div class="period"><span class="mbrand">또부가</span><b id="ptitle">12월 가계부</b><span id="prange">11/25 ~ 12/24 · 급여일 25일 기준</span></div>
+      <div class="period"><span class="mbrand">똔똔 가계부</span><b id="ptitle">12월 가계부</b><span id="prange">11/25 ~ 12/24 · 급여일 25일 기준</span></div>
       <div class="viewer dviewer">보는 사람 <div class="seg" id="viewerSeg"></div></div>
       <button class="iconbtn" data-act="hide" title="금액 가리기" id="hideBtn"></button>
       <button class="iconbtn" data-act="theme" title="다크 모드" id="themeBtn"></button>
@@ -586,7 +586,7 @@ function vSettings(){
  const sw=(k,on)=>`<button class="switch ${on?'on':''}" data-act="notif" data-id="${k}"></button>`;
  return `<div class="grid">
  <section class="card"><h3>가구</h3>
-  <div class="setrow"><span>가계부 이름</span><b>또부가</b></div>
+  <div class="setrow"><span>가계부 이름</span><b>똔똔 가계부</b></div>
   <div class="setrow"><span>한 달 시작일<div class="sub">남편 급여일 기준</div></span><b>매월 25일</b></div>
   <div class="setrow"><span>기간 이름<div class="sub">12/25~1/24 → 1월</div></span><b>끝나는 달 기준</b></div>
   <div class="setrow"><span>멤버</span><span>${chip('me')} 25일 급여 &nbsp;${chip('wife')} 15일 급여</span></div>
@@ -732,7 +732,7 @@ const ACT={
  saveMoney:()=>{sheetCtx.cb(numVal('#mnAmt'));closeSheet();render()},
  csv:()=>{const rows=[['날짜','구분','분류','메모','금액','입력자','공개']].concat(visibleTx().map(t=>[t.date,t.type==='income'?'수입':'지출',cat(t.cat).name,t.memo,t.amount,WHO[t.owner],t.vis==='shared'?'공동':'나만 보기']));
   const csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='또부가_12월_내역.csv';a.click();toast('CSV 파일을 내려받았어요')},
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='똔똔가계부_12월_내역.csv';a.click();toast('CSV 파일을 내려받았어요')},
  reset:()=>{if(confirm('시안 데이터를 처음 상태로 되돌릴까요?')){localStorage.removeItem(KEY);S=seed();shownLeft=null;render()}}
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(fn){e.preventDefault();fn(el.dataset.id,el,e)}});
