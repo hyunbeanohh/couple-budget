@@ -1,0 +1,96 @@
+.period { display: flex; flex-wrap: wrap; gap: 6px; color: var(--sub); font-size: 12px; margin-bottom: 8px; }
+.salary { background: var(--brand); }
+.bill { background: var(--fixed); }
+.calendar .income { color: var(--brand-weak-fg); }
+.legend { margin-top: 10px; }
+.today { display: inline-block; width: 9px; border-bottom: 2px solid currentColor; }
+
+@media (max-width: 799px) {
+  .period { justify-content: space-between; align-items: center; margin-bottom: 9px; font-size: 11px; }
+  .period strong { font-size: 15px; color: var(--fg); }
+  .calendar :global(.cal) { gap: 3px; }
+  .calendar :global(.cell) {
+    min-height: 44px;
+    gap: 0;
+    padding: 3px 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    align-items: center;
+    scroll-margin-block: 100px;
+  }
+  .calendar :global(.cell .d) {
+    align-self: center;
+    color: var(--fg);
+    line-height: 1.2;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+    background: none;
+    border-radius: 0;
+    padding: 0;
+  }
+  .calendar :global(.cell.today .d) {
+    color: var(--fg);
+    background: transparent;
+    padding: 0;
+    text-decoration: underline 1.5px;
+    text-underline-offset: 2px;
+  }
+  .calendar :global(.cell .e) {
+    font-size: 10px;
+    line-height: 1.2;
+    margin: 2px 0 0;
+    color: var(--sub);
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+  .calendar :global(.cell) .income { color: var(--brand-weak-fg); }
+  .calendar :global(.marks) { min-height: 5px; margin-top: 2px; justify-content: center; }
+  .calendar :global(.marks i) { width: 4px; height: 4px; }
+  .calendar :global(.cell.sel) { background: var(--brand-soft); border-color: var(--brand); }
+  .calendar :global(.cell.sel .d), .calendar :global(.cell.sel .e) { color: var(--brand-weak-fg); }
+  .legend { gap: 10px; font-size: 11px; }
+  .legend :global(.dot) { width: 6px; height: 6px; }
+}
+
+.day { margin-top: 20px; padding: 8px 0; scroll-margin-block: 98px; }
+.dayHeader, .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dayHeader { padding-bottom: 10px; flex-wrap: wrap; }
+.dayHeader h2 { font-size: 17px; line-height: 1.25; }
+.dayHeader p { font-size: 11px; color: var(--sub); margin-top: 3px; }
+.dayHeader b { display: block; font-size: 19px; letter-spacing: -.03em; text-align: right; }
+.row {
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-size: 13px;
+  scroll-margin-block: 100px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.description { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.description small { display: block; color: var(--sub); font-size: 11px; }
+.scheduled { color: var(--brand-weak-fg); font-size: 13px; min-height: 44px; }
+.day .add { margin-top: 6px; min-height: 44px; font-size: 14px; scroll-margin-block: 100px; }
+
+@media (max-width: 360px) {
+  .calendar :global(.cal) { gap: 2px; }
+  .calendar :global(.cell .e) { font-size: 9px; }
+  .calendar :global(.cell .d) { font-size: 11px; }
+}
