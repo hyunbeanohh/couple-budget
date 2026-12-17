@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { ledgerForPeriod } from "@/lib/calc";
 import { fromIso, toIso } from "@/lib/format";
 import { getPeriod, type Period } from "@/lib/period";
 import { createSampleData } from "@/lib/sample";
@@ -100,7 +101,10 @@ const getOsTheme = (): Theme =>
 interface LedgerContextValue {
   /** 브라우저에서 저장소를 읽은 뒤 true (서버 렌더링과 어긋나지 않게 화면을 늦게 그린다) */
   ready: boolean;
+  /** 현재 기간에 한정한 화면용 데이터 */
   data: LedgerData;
+  /** CSV 내보내기에는 이전 기간 거래도 포함한다. */
+  allTransactions: LedgerData["tx"];
   prefs: Preferences;
   today: Date;
   period: Period;
@@ -157,10 +161,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     [today, stored.data.startDay],
   );
 
+  const data = useMemo(() => ledgerForPeriod(stored.data, period, today), [stored.data, period, today]);
   const value = useMemo<LedgerContextValue>(
     () => ({
       ready,
-      data: stored.data,
+      data,
+      allTransactions: stored.data.tx,
       prefs: stored.prefs,
       today,
       period,
@@ -170,7 +176,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       toggleTheme,
       resetData,
     }),
-    [ready, stored, today, period, theme, update, setPrefs, toggleTheme, resetData],
+    [ready, stored, data, today, period, theme, update, setPrefs, toggleTheme, resetData],
   );
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;

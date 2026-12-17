@@ -10,6 +10,10 @@ import { useUi } from "@/store/ui";
 import { Icon } from "./Icon";
 import { PersonChip, PrivateChip } from "./ui";
 
+function checkDate(date?: string | null) {
+  return date?.includes("-") ? md(fromIso(date)) : date ?? "";
+}
+
 /** 오늘 / D-3 / 2일 지남 */
 export function DueTag({ date }: { date: Date }) {
   const { today } = useLedger();
@@ -42,7 +46,7 @@ export function IncomeRow({ income }: { income: Income }) {
         <span className="sub">
           매월 {income.day}일 ·{" "}
           {income.received ? (
-            `입금 완료 ${income.recvDate ?? ""}`
+            `입금 완료 ${checkDate(income.recvDate)}`
           ) : (
             <>
               {md(due)} 예정 <DueTag date={due} />
@@ -83,7 +87,7 @@ export function FixedRow({ item }: { item: FixedExpense }) {
         </span>
         <span className="sub">
           {item.paid ? (
-            `${WHO[item.paidBy ?? "me"]}가 체크 · ${item.paidOn ?? ""}`
+            `${WHO[item.paidBy ?? "me"]}가 체크 · ${checkDate(item.paidOn)}`
           ) : (
             <>
               매월 {item.day}일 · {md(due)} <DueTag date={due} />

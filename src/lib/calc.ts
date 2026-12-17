@@ -1,5 +1,6 @@
 import type { CategoryId, LedgerData, MonthSummary, Person, Transaction } from "./types";
-import type { Period } from "./period";
+import { periodDays, type Period } from "./period";
+import { md, toIso } from "./format";
 
 const sum = <T>(list: T[], pick: (item: T) => number) =>
   list.reduce((total, item) => total + pick(item), 0);
@@ -130,4 +131,26 @@ export function monthlySeries(data: LedgerData, period: Period, viewer: Person):
 /** 저축률 = (수입 - 지출) / 수입, 0 미만은 0 */
 export function savingRate(m: MonthSummary): number {
   return m.inc ? Math.max(0, (m.inc - m.exp) / m.inc) : 0;
+}
+
+/**
+ * 저장본은 그대로 두고 현재 급여 주기에 해당하는 거래와 체크만 보여 준다.
+ * 기존 v1 데이터에는 연도가 없는 M/D가 있어 이 기간에 실제로 지난 날짜만 인정한다.
+ * 새 체크는 YYYY-MM-DD를 저장하므로 다음 해에 같은 체크가 되살아나지 않는다.
+ */
+export function ledgerForPeriod(data: LedgerData, period: Period, today: Date): LedgerData {
+  const start = toIso(period.start);
+  const end = toIso(period.end);
+  const legacyDates = new Set(periodDays(period).filter(day => day <= today).map(md));
+  const inPeriod = (date?: string | null) =>
+    !!date && (date.includes("/") ? legacyDates.has(date) : date >= start && date <= end);
+
+  return {
+    ...data,
+    tx: data.tx.filter(t => inPeriod(t.date)),
+    incomes: data.incomes.map(i => i.received && !inPeriod(i.recvDate)
+      ? { ...i, received: false, recvDate: null } : i),
+    fixed: data.fixed.map(f => f.paid && !inPeriod(f.paidOn)
+      ? { ...f, paid: false, paidOn: null, paidBy: null, actual: null } : f),
+  };
 }
