@@ -41,7 +41,7 @@ function csvCell(value: string | number) {
 }
 
 export default function SettingsPage() {
-  const { data, prefs, today, period, setPrefs, update } = useLedger();
+  const { data, allTransactions, prefs, today, period, setPrefs, update } = useLedger();
   const { switchViewer } = useLedgerActions();
   const { showToast } = useUi();
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -50,7 +50,7 @@ export default function SettingsPage() {
   function exportTransactions() {
     if (prefs.hide) return;
     const rows: (string | number)[][] = [["날짜", "구분", "금액(원)", "분류", "메모", "작성자", "공개 범위"]];
-    for (const t of visibleTransactions(data, prefs.viewer)) rows.push([
+    for (const t of visibleTransactions({ ...data, tx: allTransactions }, prefs.viewer)) rows.push([
       t.date, t.type === "income" ? "수입" : "지출", t.amount, t.type === "income" ? "수입" : getCategory(t.cat).name,
       t.memo, WHO[t.owner], t.vis === "shared" ? "공동" : "나만 보기",
     ]);

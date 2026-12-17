@@ -27,7 +27,7 @@ export interface Income {
   /** 매월 급여일 (1~31) */
   day: number;
   received: boolean;
-  /** 입금 체크한 날짜 (M/D) */
+  /** 입금 체크한 날짜 (YYYY-MM-DD, 이전 버전은 M/D) */
   recvDate?: string | null;
 }
 
@@ -45,7 +45,7 @@ export interface FixedExpense {
   /** 금액 변동 항목을 체크할 때 입력한 실제 금액 */
   actual?: number | null;
   paidBy?: Person | null;
-  /** 납부 체크한 날짜 (M/D) */
+  /** 납부 체크한 날짜 (YYYY-MM-DD, 이전 버전은 M/D) */
   paidOn?: string | null;
   /** "다음 달부터 삭제"를 고른 항목 */
   endNext?: boolean;

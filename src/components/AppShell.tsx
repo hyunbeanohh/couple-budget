@@ -28,11 +28,14 @@ const VIEWERS: Person[] = ["me", "wife"];
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { ready, prefs, period, data, theme, setPrefs, toggleTheme } = useLedger();
-  const { openSheet } = useUi();
+  const { openSheet, txFilter } = useUi();
   const { switchViewer } = useLedgerActions();
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const openInput = () => openSheet({ kind: "tx" });
+  const openInput = () => openSheet({
+    kind: "tx",
+    vis: pathname === "/transactions" && txFilter !== "all" ? txFilter : undefined,
+  });
 
   const viewerSwitch = (
     <div className="seg">

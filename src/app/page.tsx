@@ -1,51 +1,74 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { FixedRow, IncomeRow } from "@/components/rows";
 import { TxCalendar } from "@/components/TxCalendar";
 import { useAnimatedNumber } from "@/components/useAnimatedNumber";
 import { monthTotals, spendingByCategory, visibleTransactions } from "@/lib/calc";
 import { CATEGORIES } from "@/lib/constants";
-import { toIso, won } from "@/lib/format";
+import { won } from "@/lib/format";
 import { dueDateInPeriod } from "@/lib/period";
 import { useLedger } from "@/store/ledger";
 import styles from "./home.module.css";
 
 export default function HomePage() {
-  const { data, prefs, period, today } = useLedger();
+  const { data, prefs, period } = useLedger();
   const totals = monthTotals(data);
-  const balance = useAnimatedNumber(totals.nowLeft);
+  const balance = useAnimatedNumber(totals.nowLeft - totals.fixedUnpaid);
+  const [expanded, setExpanded] = useState(false);
   const money = (n: number) => won(n, prefs.hide);
   const due = (day: number) => dueDateInPeriod(day, period, data.startDay);
-  const pendingSalary = data.incomes.filter(i => !i.received);
   const received = data.incomes.filter(i => i.received);
-  const unpaid = data.fixed.filter(f => !f.paid).sort((a,b) => +due(a.day) - +due(b.day));
-  const todayKey = toIso(today);
-  const dueToday = [...unpaid, ...pendingSalary].filter(x => toIso(due(x.day)) === todayKey).length;
+  const tasks = [
+    ...data.incomes.filter(i => !i.received),
+    ...data.fixed.filter(f => !f.paid),
+  ].sort((a, b) => +due(a.day) - +due(b.day));
   const spending = spendingByCategory(data);
   const budgetAlerts = CATEGORIES.filter(c => !!data.budgets[c.id] && (spending[c.id] ?? 0) >= data.budgets[c.id] * 0.8);
   return <div className={styles.home}>
     <section className={`card ${styles.balance}`}>
-      <h1 className={styles.label}>지금 쓸 수 있는 돈</h1>
-      <div className="big num">{money(balance)}</div>
-      <details className={styles.calc}><summary>잔액 계산 기준</summary>
+      <div className="between">
+        <h1 className={styles.label}>고정비를 남겨두면</h1>
+        <span className={styles.badge}>입금 기준</span>
+      </div>
+      <div className={`num ${styles.amount}`}>
+        {money(Math.abs(balance))}
+        {!prefs.hide && balance < 0 && <span>부족</span>}
+      </div>
+      <div className={styles.detail}>현재 남은 돈<b>{money(totals.nowLeft)}</b></div>
+      <div className={styles.detail}>남겨둘 고정비<b>−{money(totals.fixedUnpaid)}</b></div>
+      <details className={`${styles.calc} ${styles.breakdown}`}>
+        <summary><span>미입금 급여는 제외했어요</span>계산 기준</summary>
         <div className="setrow"><span>입금된 수입</span><b>{money(totals.received)}</b></div>
         <div className="setrow"><span>낸 고정지출</span><b>− {money(totals.fixedPaid)}</b></div>
         <div className="setrow"><span>공동 변동지출</span><b>− {money(totals.sharedVar)}</b></div>
-        <div className="setrow"><span>미입금 급여까지 포함한 계획 잔액</span><b>{money(totals.planLeft)}</b></div>
-        <div className="setrow"><span>고정지출까지 모두 낸 뒤</span><b>{money(totals.planLeft - totals.fixedUnpaid)}</b></div>
+        <div className="setrow"><span>미입금 급여 포함 예상 잔액<br />(남은 고정비 납부 후)</span><b>{money(totals.planLeft - totals.fixedUnpaid)}</b></div>
       </details>
-      {dueToday > 0 && <a className={styles.textLink} href="#home-tasks">오늘 확인할 급여·납부 {dueToday}건 보기</a>}
+    </section>
+    <section id="home-tasks" className={`card ${styles.tasks}`}>
+      <h3>
+        <span>확인할 일 <span className={styles.badge}>{tasks.length}</span></span>
+        <Link className="more" href="/fixed">고정지출 보기</Link>
+      </h3>
+      <div id="pending-tasks">
+        {tasks.slice(0, expanded ? tasks.length : 3).map(task =>
+          "received" in task
+            ? <IncomeRow key={task.id} income={task} />
+            : <FixedRow key={task.id} item={task} />
+        )}
+      </div>
+      {tasks.length > 3 && (
+        <button type="button" className={styles.expand} aria-expanded={expanded}
+          aria-controls="pending-tasks" onClick={() => setExpanded(!expanded)}>
+          {expanded ? "접기" : `나머지 ${tasks.length - 3}건 보기 ›`}
+        </button>
+      )}
+      {!tasks.length && <p className="sub">이번 기간의 급여 입금과 납부를 모두 확인했어요.</p>}
+      {received.length > 0 && <details className={styles.calc}><summary>입금 확인한 급여 {received.length}건</summary>{received.map(i => <IncomeRow key={i.id} income={i} />)}</details>}
     </section>
     <section className={`card ${styles.calendar}`}><h3>날짜별 내역<Link className="more" href="/transactions">전체 보기</Link></h3>
       <TxCalendar list={visibleTransactions(data, prefs.viewer)} />
-    </section>
-    <section id="home-tasks" className={`card ${styles.tasks}`}><h3>확인할 일<Link className="more" href="/fixed">고정지출 보기</Link></h3>
-      {pendingSalary.map(i => <IncomeRow key={i.id} income={i} />)}
-      {unpaid.slice(0,3).map(f => <FixedRow key={f.id} item={f} />)}
-      {unpaid.length > 3 && <Link className={styles.textLink} href="/fixed">미납 {unpaid.length}건 전체 보기</Link>}
-      {!pendingSalary.length && !unpaid.length && <p className="sub">이번 기간의 급여 입금과 납부를 모두 확인했어요.</p>}
-      {received.length > 0 && <details className={styles.calc}><summary>입금 확인한 급여 {received.length}건</summary>{received.map(i => <IncomeRow key={i.id} income={i} />)}</details>}
     </section>
     <section className={`card ${styles.progress}`}>
       <h3>예산과 공동 목표<Link className="more" href="/settings">설정</Link></h3>

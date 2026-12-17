@@ -103,6 +103,20 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
             <button type="button" onClick={() => setAmount(0)}>지우기</button>
           </div>
 
+          <div className={styles.scope} role="group" aria-label="공개 범위">
+            {(["shared", "private"] as const).map(v => (
+              <button key={v} type="button" aria-pressed={vis === v}
+                disabled={v === "private" && !!item && item.owner !== prefs.viewer}
+                onClick={() => setVis(v)}>
+                {vis === v && <span aria-hidden="true">✓ </span>}
+                {v === "shared" ? "공동" : "개인"}
+              </button>
+            ))}
+          </div>
+          <p className={styles.note}>
+            {vis === "private" ? "공동 잔액에 반영하지 않아요." : "두 사람의 공동 잔액에 반영해요."}
+          </p>
+
           {type === "expense" && (
             <fieldset className={styles.group}>
               <legend>분류</legend>
@@ -119,7 +133,7 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
           <details ref={details} className={styles.details}>
             <summary>
               <span>
-                <strong>{date || "날짜 선택"} · {vis === "shared" ? "공동" : "나만 보기"}</strong>
+                <strong>{date || "날짜 선택"}</strong>
                 <small>{memo.trim() || "메모 추가"}</small>
               </span>
               <span className={styles.disclosure}>상세</span>
@@ -133,24 +147,14 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
                 <label htmlFor="tx-date">날짜</label>
                 <input ref={dateInput} id="tx-date" className="input" type="date" value={date} min={toIso(period.start)} max={toIso(period.end)} onChange={e => setDate(e.target.value)} />
               </div>
-              <fieldset className={styles.group}>
-                <legend>공개 범위</legend>
-                <div className="opts">
-                  {(["shared", "private"] as const).map(v => (
-                    <button key={v} type="button" className={`opt${vis === v ? " on" : ""}`} aria-pressed={vis === v} disabled={v === "private" && !!item && item.owner !== prefs.viewer} onClick={() => setVis(v)}>
-                      {v === "shared" ? "공동 (둘 다 보기)" : "나만 보기 (용돈에서)"}
-                    </button>
-                  ))}
-                </div>
-                <p className="sub">나만 보기 내역은 상대에게 보이지 않고 공동 남은 돈에서 빠지지 않아요.</p>
-              </fieldset>
             </div>
           </details>
+          <p className={styles.demo}><b>시연 모드</b> 개인 내역도 이 기기에서 볼 수 있어요.</p>
           {item && <div className="sheet-danger"><button className="btn danger block" type="button" onClick={() => setConfirmDelete(true)}>이 내역 삭제</button></div>}
         </div>
         <div className={styles.actions}>
           <button type="button" className="btn ghost" onClick={closeSheet}>취소</button>
-          <button type="submit" className="btn">{typeLabel} {item ? "수정 저장" : "저장"}</button>
+          <button type="submit" className="btn">{vis === "shared" ? "공동" : "개인"} {typeLabel} {item ? "수정 저장" : "저장"}</button>
         </div>
       </form>
     </Sheet>

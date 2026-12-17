@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { md } from "@/lib/format";
+import { toIso } from "@/lib/format";
 import { WHO } from "@/lib/constants";
 import type { FixedExpense, Income, Person, Transaction } from "@/lib/types";
 import { useLedger } from "./ledger";
@@ -42,7 +42,7 @@ export function useLedgerActions() {
         const i = d.incomes.find((x) => x.id === id);
         if (!i) return;
         i.received = received;
-        i.recvDate = received ? md(today) : null;
+        i.recvDate = received ? toIso(today) : null;
       });
       showToast(`${prev.name} ${received ? "입금 확인" : "입금 체크 해제"}`, restoreIncome(prev));
     },
@@ -61,15 +61,16 @@ export function useLedgerActions() {
       update((d) => {
         const f = d.fixed.find((x) => x.id === id);
         if (!f) return;
-        if (f.paid) {
+        if (prev.paid) {
           f.paid = false;
           f.actual = null;
           f.paidBy = null;
           f.paidOn = null;
         } else {
           f.paid = true;
+          f.actual = null;
           f.paidBy = viewer;
-          f.paidOn = md(today);
+          f.paidOn = toIso(today);
         }
       });
       showToast(`${prev.name} ${prev.paid ? "체크 해제" : "납부 체크"}`, restoreFixed(prev));
@@ -87,7 +88,7 @@ export function useLedgerActions() {
         f.paid = true;
         f.actual = actual;
         f.paidBy = viewer;
-        f.paidOn = md(today);
+        f.paidOn = toIso(today);
       });
       showToast(`${prev.name} 납부 체크`, restoreFixed(prev));
     },

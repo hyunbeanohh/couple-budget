@@ -8,15 +8,15 @@ import { WEEKDAYS, WHO } from "@/lib/constants";
 import { fromIso, md, won } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
+import { useUi, type TxFilter } from "@/store/ui";
 
 type Mode = "list" | "cal";
-type Filter = "all" | "shared" | "private";
 
 const MODES: [Mode, string][] = [
   ["cal", "캘린더"],
   ["list", "목록"],
 ];
-const FILTERS: [Filter, string][] = [
+const FILTERS: [TxFilter, string][] = [
   ["all", "전체"],
   ["shared", "공동"],
   ["private", "나만 보기"],
@@ -25,7 +25,7 @@ const FILTERS: [Filter, string][] = [
 export default function TransactionsPage() {
   const { data, prefs } = useLedger();
   const [mode, setMode] = useState<Mode>("cal");
-  const [filter, setFilter] = useState<Filter>("all");
+  const { txFilter: filter, setTxFilter: setFilter } = useUi();
   const hide = prefs.hide;
 
   const list = visibleTransactions(data, prefs.viewer).filter(
@@ -97,8 +97,8 @@ export default function TransactionsPage() {
       </section>
 
       <div className="note">
-        {WHO[prefs.viewer]} 화면이에요. 상대가 &quot;나만 보기&quot;로 입력한 지출은 내역·금액·합계
-        모두 보이지 않아요. 위의 보는 사람을 바꿔서 확인해 보세요.
+        시연 모드 · {WHO[prefs.viewer]} 화면이에요. 개인 내역은 공동 합계에서 제외돼요.
+        이 브라우저의 설정에서 보는 사람을 바꾸면 각자의 개인 내역도 확인할 수 있어요.
       </div>
     </>
   );
