@@ -13,6 +13,8 @@ import {
 
 import type { TxType, Visibility } from "@/lib/types";
 
+export type TxFilter = "all" | Visibility;
+
 export type DayView = { kind: "day"; date: string; type: TxType; filter?: Visibility };
 
 /** 아래에서 올라오는 입력 시트 종류 */
@@ -31,6 +33,8 @@ export interface ToastState {
 }
 
 interface UiContextValue {
+  txFilter: TxFilter;
+  setTxFilter: (filter: TxFilter) => void;
   sheet: SheetState | null;
   openSheet: (sheet: SheetState) => void;
   closeSheet: () => void;
@@ -45,6 +49,7 @@ const UiContext = createContext<UiContextValue | null>(null);
 const TOAST_MS = 5000;
 
 export function UiProvider({ children }: { children: ReactNode }) {
+  const [txFilter, setTxFilter] = useState<TxFilter>("all");
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,8 +78,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ sheet, openSheet, closeSheet, toast, showToast, hideToast }),
-    [sheet, openSheet, closeSheet, toast, showToast, hideToast],
+    () => ({ txFilter, setTxFilter, sheet, openSheet, closeSheet, toast, showToast, hideToast }),
+    [txFilter, sheet, openSheet, closeSheet, toast, showToast, hideToast],
   );
 
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>;

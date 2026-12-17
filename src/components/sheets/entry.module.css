@@ -86,3 +86,25 @@
 @media (prefers-reduced-motion: reduce) {
   .dialog:global(.sheet) { animation: none; }
 }
+
+.scope {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--fill);
+  margin-top: 14px;
+}
+.scope button { min-height: 44px; color: var(--sub); font-size: 15px; font-weight: 650; }
+.scope button:disabled { opacity: .55; cursor: not-allowed; }
+.scope button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--brand-weak-fg);
+  border-radius: 11px;
+  box-shadow: 0 1px 5px #12365f18;
+}
+.note, .demo { color: var(--sub); line-height: 1.5; word-break: keep-all; }
+.note { font-size: 13px; margin-top: 7px; }
+.demo { margin-top: 10px; font-size: 12px; }
+.demo b { margin-right: 5px; color: var(--brand-weak-fg); }
