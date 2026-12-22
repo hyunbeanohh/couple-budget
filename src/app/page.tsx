@@ -26,7 +26,7 @@ export default function HomePage() {
     ...data.incomes.filter(i => !i.received),
     ...data.fixed.filter(f => !f.paid),
   ].sort((a, b) => +due(a.day) - +due(b.day));
-  // 처음 한 번은 생활비 잔액을 받아야 하므로 그 줄까지 세 줄을 보여 준다
+  // 처음 한 번은 생활비 잔액을 받는다. 먼저 넣고 급여를 체크하면 두 번 더해지므로 맨 아래에 둔다
   const limit = data.carry ? 3 : 2;
   const setBalance = () => setEditor({ kind: "balance", value: Math.max(0, totals.nowLeft) });
   const spending = spendingByCategory(data);
@@ -56,18 +56,18 @@ export default function HomePage() {
         <Link className="more" href="/fixed">고정지출 보기</Link>
       </h3>
       <div id="pending-tasks">
-        {!data.carry && <button type="button" className="item" onClick={setBalance}>
-          <span className="grow">
-            <span className="nm">지금 남아 있는 생활비</span>
-            <span className="sub">통장에 남은 금액을 입력해 주세요</span>
-          </span>
-          <span className="amt act">입력하기</span>
-        </button>}
         {tasks.slice(0, expanded ? tasks.length : limit).map(task =>
           "received" in task
             ? <IncomeRow key={task.id} income={task} onSetup={() => setEditor({ kind: "income", income: task })} />
             : <FixedRow key={task.id} item={task} />
         )}
+        {!data.carry && <button type="button" className="item" onClick={setBalance}>
+          <span className="grow">
+            <span className="nm">지금 남아 있는 생활비</span>
+            <span className="sub">받은 급여와 낸 고정비를 체크한 뒤 입력해 주세요</span>
+          </span>
+          <span className="amt act">입력하기</span>
+        </button>}
       </div>
       {tasks.length > limit && (
         <button type="button" className={styles.expand} aria-expanded={expanded}

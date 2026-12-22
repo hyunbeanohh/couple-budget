@@ -83,7 +83,7 @@ export function SettingsEditor({ editor, onClose }: { editor: Editor; onClose: (
       {editor.kind !== "reset" && editor.kind !== "period" && !deleting && <div className="field">
         <label htmlFor="setting-amount">{editor.kind === "budget" ? "분류 예산" : editor.kind === "income" ? "월 급여" : editor.kind === "balance" ? "남아 있는 금액" : "목표 금액"} (원)</label>
         <MoneyInput id="setting-amount" value={amount} onChange={setAmount} />
-        {editor.kind === "balance" && <p className="sub">지금 통장에 있는 생활비를 그대로 넣어 주세요. ‘현재 남은 돈’이 이 금액으로 맞춰지고, 남은 돈은 다음 달로 자동으로 넘어가요.</p>}
+        {editor.kind === "balance" && <p className="sub">이번 달에 이미 받은 급여와 낸 고정비를 먼저 체크하고, 지금 통장에 있는 생활비를 그대로 넣어 주세요. 남은 돈은 다음 달로 자동으로 넘어가요.</p>}
       </div>}
       {editor.kind === "goal" && !deleting && <div className="field">
         <label htmlFor="setting-saved">모은 금액 (원)</label>
