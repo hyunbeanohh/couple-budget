@@ -16,7 +16,7 @@ export interface MonthTotals {
   sharedVar: number;
   /** 이번 달 남은 돈 (계획) */
   planLeft: number;
-  /** 지금 쓸 수 있는 돈 */
+  /** 현재 남은 돈. 아직 안 낸 고정비를 빼면 홈의 ‘지금 쓸 수 있는 돈’이 된다 */
   nowLeft: number;
 }
 
