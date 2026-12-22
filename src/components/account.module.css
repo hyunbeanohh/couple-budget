@@ -1,13 +1,29 @@
 .page { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
-.panel { width: 100%; max-width: 400px; display: grid; gap: 14px; }
+.panel { width: 100%; max-width: 400px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .panel h1 { margin: 0; font-size: 22px; }
-.panel p { margin: 0; color: var(--sub); font-size: 14px; line-height: 1.5; }
+.panel p { margin: 0; color: var(--sub); font-size: 14px; line-height: 1.5; word-break: keep-all; }
 .panel :global(.field) { margin: 0; }
 .panel .brand { color: var(--brand-weak-fg); font-weight: 700; }
 .panel .message { padding: 10px 12px; border-radius: 10px; background: var(--fill); color: var(--fg); }
-.role { margin: 0; padding: 0; border: 0; }
+.role { min-width: 0; margin: 0; padding: 0; border: 0; }
 .role legend { margin-bottom: 6px; padding: 0; color: var(--sub); font-size: 13px; }
-.file { height: auto; padding-block: 10px; font-size: 13px; }
+
+/* 가계부 연결: 선택 버튼은 칸 너비를 똑같이 나눈다 */
+.setup { gap: 18px; }
+.panel .choice { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.panel .choice button { min-height: 42px; font-size: 14px; }
+.file { position: relative; display: block; cursor: pointer; }
+.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.fileLabel { display: block; margin-bottom: 6px; color: var(--sub); font-size: 13px; }
+.fileBox { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 14px; }
+.fileBox span { min-width: 0; overflow: hidden; color: var(--sub); text-overflow: ellipsis; white-space: nowrap; }
+.fileBox b { flex: none; color: var(--brand-weak-fg); }
+.file input:focus-visible + .fileBox { border-color: var(--brand); }
+.account { border-top: 1px solid var(--line); }
+.account :global(.setrow) > div { min-width: 0; overflow-wrap: anywhere; }
+.account :global(.btn) { flex: none; }
+/* 공통 .card 여백보다 우선하도록 두 번 쓴다 */
+@media (min-width: 640px) { .panel.panel { max-width: 440px; padding: 28px; } }
 
 /* 카카오 디자인 가이드: 배경 #FEE500, 글자 검정 85%, 모서리 12px, 심볼 모양·색 변경 금지 */
 .kakao { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; background: #fee500; color: rgb(0 0 0 / 85%); font-size: 16px; font-weight: 600; }

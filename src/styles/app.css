@@ -578,6 +578,10 @@ button {
   border-top: 0;
 }
 
+.note + .setrow {
+  margin-top: 12px;
+}
+
 /* ---------- 캘린더 ---------- */
 .cal {
   display: grid;

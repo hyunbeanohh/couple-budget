@@ -161,7 +161,9 @@ export function NetWorthLine({ data, hide }: { data: MonthSummary[]; hide: boole
   const min = Math.min(...values) * 0.995;
   const max = Math.max(...values) * 1.002;
   const range = max - min || 1;
-  const x = (i: number) => 14 + ((width - 28) * i) / Math.max(values.length - 1, 1);
+  // 기록이 한 달뿐이면 가운데에 둬서 글자가 잘리지 않게 한다
+  const single = values.length === 1;
+  const x = (i: number) => (single ? width / 2 : 14 + ((width - 28) * i) / (values.length - 1));
   const y = (n: number) => 8 + (H - 30) * (1 - (n - min) / range);
   const last = values.length - 1;
 
@@ -187,7 +189,7 @@ export function NetWorthLine({ data, hide }: { data: MonthSummary[]; hide: boole
           <text
             x={x(last)}
             y={y(values[last]) - 9}
-            textAnchor="end"
+            textAnchor={single ? "middle" : "end"}
             fontSize={11}
             fontWeight={700}
             fill="var(--fg)"
