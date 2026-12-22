@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   title: name,
   description,
   applicationName: name,
+  // 둘만 쓰는 가계부라 검색 결과에 나오지 않게 한다. 링크 미리보기에는 영향이 없다
+  robots: { index: false, follow: false },
   openGraph: { type: "website", locale: "ko_KR", url: "/", siteName: name, title: name, description },
   twitter: { card: "summary_large_image", title: name, description },
 };
