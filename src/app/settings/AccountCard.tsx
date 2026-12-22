@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import styles from "@/components/account.module.css";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { WHO } from "@/lib/constants";
 import { api, errorMessage, hasKakao, linkKakao } from "@/lib/supabase";
 import type { CloudContext } from "@/store/ledger";
@@ -43,5 +44,8 @@ export function AccountCard({ cloud }: { cloud: CloudContext }) {
         {code ? <span className={`num ${styles.code}`}>{code}</span> : <button type="button" className="btn sm" onClick={invite}>코드 만들기</button>}</div>}
     {message && <p role="alert" className="note">{message}</p>}
     <p className="note">‘나만 보기’ 항목은 배우자에게 내용과 금액이 모두 전달되지 않아요. 로그아웃하면 이 기기에 남은 가계부 사본도 지워져요.</p>
+    <DeleteAccount onDeleted={cloud.leave} scope={cloud.paired
+      ? "내 계정과 ‘나만 보기’ 기록, 주식이 지워져요. 함께 보는 기록은 배우자 가계부에 남아요."
+      : "내 계정과 가계부 기록이 모두 지워져요. 필요하면 먼저 전체 백업을 저장해 주세요."} />
   </section>;
 }

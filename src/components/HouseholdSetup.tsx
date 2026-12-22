@@ -6,6 +6,7 @@ import { createEmptyData, prepareImport } from "@/lib/ledgerRows";
 import { api, errorMessage, signOut } from "@/lib/supabase";
 import type { Person } from "@/lib/types";
 import { seedCache } from "@/store/cloudLedger";
+import { DeleteAccount } from "./DeleteAccount";
 
 import styles from "./account.module.css";
 
@@ -98,6 +99,7 @@ export function HouseholdSetup({ userId, email, onDone }: { userId: string; emai
         {message && <p role="alert" className={styles.message}>{message}</p>}
         <button type="submit" className="btn block" disabled={busy}>{busy ? "연결 중…" : mode === "create" ? "가계부 만들기" : "가계부 들어가기"}</button>
         <button type="button" className="btn ghost block" onClick={() => void signOut()}>{email} 로그아웃</button>
+        <DeleteAccount scope="내 계정이 지워져요." onDeleted={() => void signOut()} />
       </form>
     </main>
   );

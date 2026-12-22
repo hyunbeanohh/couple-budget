@@ -128,14 +128,40 @@ begin
   return v_household;
 end $$;
 
+-- 회원 탈퇴. 혼자 쓰던 가계부는 통째로 지우고, 배우자가 있으면 함께 보는 기록만 남긴다
+create function public.delete_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_user uuid := auth.uid();
+  v_household uuid := private.my_household();
+  v_role text := private.my_role();
+begin
+  if v_user is null then raise exception 'NOT_SIGNED_IN'; end if;
+  if v_household is not null then
+    -- 두 사람이 동시에 탈퇴해도 주인 없는 가계부가 남지 않게 차례로 처리한다
+    perform 1 from public.households where id = v_household for update;
+    if exists (select 1 from public.household_members where household_id = v_household and user_id <> v_user) then
+      delete from public.ledger_items where household_id = v_household and owner = v_role and vis = 'private';
+      if v_role = 'me' then
+        -- 공개했던 주식 합계도 지운다
+        delete from public.ledger_items where household_id = v_household and kind = 'setting' and id = 'stockShare';
+      end if;
+    else
+      delete from public.households where id = v_household;
+    end if;
+  end if;
+  -- 가구 연결은 계정과 함께 지워진다
+  delete from auth.users where id = v_user;
+end $$;
+
 -- 로그인하지 않은 사람은 아무것도 못 한다
 revoke all on public.households, public.household_members, public.household_invites, public.ledger_items from anon, authenticated;
 grant usage on schema public to authenticated;
 grant select on public.household_members to authenticated;
 grant select, insert, update, delete on public.ledger_items to authenticated;
 
-revoke all on function public.create_household(text), public.create_invite(), public.join_household(text) from public, anon;
-grant execute on function public.create_household(text), public.create_invite(), public.join_household(text) to authenticated;
+revoke all on function public.create_household(text), public.create_invite(), public.join_household(text), public.delete_account() from public, anon;
+grant execute on function public.create_household(text), public.create_invite(), public.join_household(text), public.delete_account() to authenticated;
 
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated;

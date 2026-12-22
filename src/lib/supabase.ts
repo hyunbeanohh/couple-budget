@@ -304,6 +304,16 @@ export async function signOut() {
   }
 }
 
+/** 계정과 내 기록을 지운다. 지우는 범위는 DB가 정한다 (supabase/schema.sql) */
+export async function deleteAccount() {
+  await api("rpc/delete_account", { method: "POST", body: {} });
+  try {
+    window.localStorage.removeItem(LAST_LOGIN_KEY);
+  } catch {
+    // 안내 표시만 남는다
+  }
+}
+
 const MESSAGES: Record<string, string> = {
   invalid_credentials: "이메일이나 비밀번호가 맞지 않아요.",
   email_not_confirmed: "가입 확인 메일의 링크를 먼저 눌러 주세요.",
