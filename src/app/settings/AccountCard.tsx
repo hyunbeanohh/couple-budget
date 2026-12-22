@@ -1,0 +1,37 @@
+"use client";
+
+import { useState } from "react";
+import styles from "@/components/account.module.css";
+import { WHO } from "@/lib/constants";
+import { api, errorMessage } from "@/lib/supabase";
+import type { CloudContext } from "@/store/ledger";
+
+/** 내 계정, 저장 상태, 배우자 초대 */
+export function AccountCard({ cloud }: { cloud: CloudContext }) {
+  const [code, setCode] = useState("");
+  const [message, setMessage] = useState("");
+  const [leaving, setLeaving] = useState(false);
+
+  async function invite() {
+    setMessage("");
+    try {
+      setCode(await api<string>("rpc/create_invite", { method: "POST", body: {} }));
+    } catch (e) {
+      setMessage(errorMessage(e));
+    }
+  }
+
+  return <section className="card"><h3>계정</h3>
+    <div className="setrow"><div>{cloud.email}<div className="sub">{WHO[cloud.role]} 계정</div></div>
+      <button type="button" className="btn ghost sm" onClick={() => (cloud.pending ? setLeaving(true) : cloud.leave())}>로그아웃</button></div>
+    {leaving && <div className="setrow"><div>저장하지 못한 변경 {cloud.pending}건이 사라져요.</div>
+      <button type="button" className="btn danger sm" onClick={cloud.leave}>그래도 로그아웃</button></div>}
+    <div className="setrow"><span>저장 상태</span><b>{cloud.status === "offline" ? "연결 끊김" : cloud.pending ? "저장 중" : "저장됨"}</b></div>
+    {cloud.paired
+      ? <div className="setrow"><span>배우자</span><b>연결됨</b></div>
+      : <div className="setrow"><div>배우자 초대<div className="sub">코드는 24시간 동안 한 번만 쓸 수 있어요.</div></div>
+        {code ? <span className={`num ${styles.code}`}>{code}</span> : <button type="button" className="btn sm" onClick={invite}>코드 만들기</button>}</div>}
+    {message && <p role="alert" className="note">{message}</p>}
+    <p className="note">‘나만 보기’ 항목은 배우자에게 내용과 금액이 모두 전달되지 않아요. 로그아웃하면 이 기기에 남은 가계부 사본도 지워져요.</p>
+  </section>;
+}

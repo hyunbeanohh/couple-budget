@@ -1,0 +1,13 @@
+.page { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+.panel { width: 100%; max-width: 400px; display: grid; gap: 14px; }
+.panel h1 { margin: 0; font-size: 22px; }
+.panel p { margin: 0; color: var(--sub); font-size: 14px; line-height: 1.5; }
+.panel :global(.field) { margin: 0; }
+.panel .brand { color: var(--brand-weak-fg); font-weight: 700; }
+.panel .message { padding: 10px 12px; border-radius: 10px; background: var(--fill); color: var(--fg); }
+.role { margin: 0; padding: 0; border: 0; }
+.role legend { margin-bottom: 6px; padding: 0; color: var(--sub); font-size: 13px; }
+.file { height: auto; padding-block: 10px; font-size: 13px; }
+
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 13px; }
+.code { font-size: 20px; font-weight: 700; letter-spacing: 1px; user-select: all; }

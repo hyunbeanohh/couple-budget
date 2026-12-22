@@ -23,7 +23,7 @@ const FILTERS: [TxFilter, string][] = [
 ];
 
 export default function TransactionsPage() {
-  const { data, prefs } = useLedger();
+  const { cloud, data, prefs } = useLedger();
   const [mode, setMode] = useState<Mode>("cal");
   const { txFilter: filter, setTxFilter: setFilter } = useUi();
   const hide = prefs.hide;
@@ -97,8 +97,9 @@ export default function TransactionsPage() {
       </section>
 
       <div className="note">
-        시연 모드 · {WHO[prefs.viewer]} 화면이에요. 개인 내역은 공동 합계에서 제외돼요.
-        이 브라우저의 설정에서 보는 사람을 바꾸면 각자의 개인 내역도 확인할 수 있어요.
+        {cloud
+          ? "개인 내역은 나만 볼 수 있고 공동 합계에서 제외돼요."
+          : `시연 모드 · ${WHO[prefs.viewer]} 화면이에요. 개인 내역은 공동 합계에서 제외돼요. 이 브라우저의 설정에서 보는 사람을 바꾸면 각자의 개인 내역도 확인할 수 있어요.`}
       </div>
     </>
   );

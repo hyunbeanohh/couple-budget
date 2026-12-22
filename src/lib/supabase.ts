@@ -1,0 +1,212 @@
+/** Supabase 로그인·DB 호출. 서버 기능을 쓰지 않아 Vercel과 Docker에서 똑같이 동작한다. */
+
+const BASE = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
+/** 공개용 키(sb_publishable_…). 비밀 키(sb_secret_…, service_role)는 절대 넣지 않는다. */
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+
+/** 값이 없으면 로그인 없는 시연 모드로 동작한다 */
+export const cloudEnabled = !!(BASE && KEY);
+
+const SESSION_KEY = "ttobuga-session";
+
+export interface Session {
+  accessToken: string;
+  refreshToken: string;
+  /** 만료 시각 (ms) */
+  expiresAt: number;
+  userId: string;
+  email: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/* ---------- 세션 보관 ---------- */
+
+let cached: Session | null | undefined;
+const listeners = new Set<() => void>();
+
+function readSession(): Session | null {
+  try {
+    return JSON.parse(window.localStorage.getItem(SESSION_KEY) ?? "null") as Session | null;
+  } catch {
+    return null;
+  }
+}
+
+export function getSession(): Session | null {
+  if (cached === undefined) cached = readSession();
+  return cached;
+}
+
+export function subscribeSession(listener: () => void) {
+  listeners.add(listener);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== SESSION_KEY) return;
+    cached = readSession();
+    listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function setSession(next: Session | null) {
+  cached = next;
+  try {
+    if (next) window.localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    else window.localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // 저장소를 못 쓰면 이 탭에서만 로그인을 유지
+  }
+  listeners.forEach((l) => l());
+}
+
+/* ---------- 요청 ---------- */
+
+async function send(path: string, init: { method?: string; body?: unknown; token?: string; prefer?: string }) {
+  const response = await fetch(BASE + path, {
+    method: init.method ?? "GET",
+    headers: {
+      apikey: KEY,
+      "Content-Type": "application/json",
+      ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+      ...(init.prefer ? { Prefer: init.prefer } : {}),
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  });
+  const text = await response.text();
+  let json: unknown = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    // 점검 화면처럼 JSON이 아닌 응답
+  }
+  if (!response.ok) {
+    const e = (json ?? {}) as { code?: unknown; error_code?: unknown; message?: string; msg?: string };
+    throw new ApiError(response.status, String(e.error_code ?? e.code ?? ""), e.message ?? e.msg ?? response.statusText);
+  }
+  return json;
+}
+
+interface TokenResponse {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+  user?: { id: string; email?: string };
+}
+
+function toSession(r: TokenResponse): Session | null {
+  if (!r.access_token || !r.refresh_token || !r.user) return null;
+  return {
+    accessToken: r.access_token,
+    refreshToken: r.refresh_token,
+    expiresAt: Date.now() + (r.expires_in ?? 3600) * 1000,
+    userId: r.user.id,
+    email: r.user.email ?? "",
+  };
+}
+
+/** 갱신 토큰은 한 번만 쓸 수 있어서 여러 탭이 동시에 갱신하지 않게 잠근다 */
+async function refresh(stale: string): Promise<Session> {
+  const run = async () => {
+    const current = readSession() ?? getSession();
+    if (!current) throw new ApiError(401, "no_session", "로그인이 필요해요");
+    if (current.accessToken !== stale) {
+      cached = current;
+      return current;
+    }
+    try {
+      const next = toSession((await send("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        body: { refresh_token: current.refreshToken },
+      })) as TokenResponse);
+      if (!next) throw new ApiError(401, "no_session", "로그인이 필요해요");
+      setSession(next);
+      return next;
+    } catch (e) {
+      if (e instanceof ApiError && [400, 401, 403].includes(e.status)) setSession(null);
+      throw e;
+    }
+  };
+  return navigator.locks ? navigator.locks.request("ttobuga-refresh", run) : run();
+}
+
+/** 로그인한 사용자로 DB를 호출한다 */
+export async function api<T>(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<T> {
+  let session = getSession();
+  if (!session) throw new ApiError(401, "no_session", "로그인이 필요해요");
+  if (session.expiresAt < Date.now() + 60_000) session = await refresh(session.accessToken);
+  try {
+    return (await send(`/rest/v1/${path}`, { ...init, token: session.accessToken })) as T;
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 401) throw e;
+    session = await refresh(session.accessToken);
+    return (await send(`/rest/v1/${path}`, { ...init, token: session.accessToken })) as T;
+  }
+}
+
+export async function signIn(email: string, password: string) {
+  const session = toSession((await send("/auth/v1/token?grant_type=password", {
+    method: "POST",
+    body: { email, password },
+  })) as TokenResponse);
+  if (!session) throw new ApiError(500, "", "로그인 응답을 읽지 못했어요");
+  setSession(session);
+}
+
+/** 바로 로그인되면 true, 메일 확인이 필요하면 false */
+export async function signUp(email: string, password: string): Promise<boolean> {
+  const session = toSession((await send("/auth/v1/signup", {
+    method: "POST",
+    body: { email, password },
+  })) as TokenResponse);
+  if (session) setSession(session);
+  return !!session;
+}
+
+export async function signOut() {
+  const session = getSession();
+  setSession(null);
+  if (!session) return;
+  try {
+    await send("/auth/v1/logout?scope=local", { method: "POST", token: session.accessToken });
+  } catch {
+    // 연결이 끊겨 있어도 이 기기에서는 로그아웃한다
+  }
+}
+
+const MESSAGES: Record<string, string> = {
+  invalid_credentials: "이메일이나 비밀번호가 맞지 않아요.",
+  email_not_confirmed: "가입 확인 메일의 링크를 먼저 눌러 주세요.",
+  user_already_exists: "이미 가입한 이메일이에요. 로그인해 주세요.",
+  email_exists: "이미 가입한 이메일이에요. 로그인해 주세요.",
+  signup_disabled: "새 가입을 받지 않고 있어요.",
+  weak_password: "더 긴 비밀번호를 사용해 주세요.",
+  email_address_invalid: "이메일 주소를 확인해 주세요.",
+  validation_failed: "이메일 주소를 확인해 주세요.",
+  over_request_rate_limit: "시도가 너무 많아요. 잠시 뒤에 다시 해 주세요.",
+  over_email_send_rate_limit: "확인 메일을 더 보낼 수 없어요. 잠시 뒤에 다시 해 주세요.",
+};
+
+const DB_MESSAGES: Record<string, string> = {
+  BAD_CODE: "초대 코드가 틀렸거나 만료됐어요.",
+  HOUSEHOLD_FULL: "이미 두 사람이 연결된 가계부예요.",
+  ALREADY_MEMBER: "이미 가계부에 연결된 계정이에요. 새로고침해 주세요.",
+};
+
+export function errorMessage(e: unknown): string {
+  if (!(e instanceof ApiError)) return "연결하지 못했어요. 인터넷 상태를 확인해 주세요.";
+  return MESSAGES[e.code] ?? DB_MESSAGES[e.message] ?? "처리하지 못했어요. 잠시 뒤에 다시 해 주세요.";
+}

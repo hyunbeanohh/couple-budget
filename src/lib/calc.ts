@@ -83,7 +83,8 @@ export interface StockTotals {
 }
 
 export function stockTotals(data: LedgerData): StockTotals {
-  const evaluation = sum(data.stocks, (s) => s.qty * s.price);
+  // 아내 계정에는 종목 없이 공개한 합계만 온다
+  const evaluation = data.stocks.length ? sum(data.stocks, (s) => s.qty * s.price) : data.stockTotal ?? 0;
   const purchase = sum(data.stocks, (s) => s.qty * s.avg);
   const profit = evaluation - purchase;
   return { evaluation, purchase, profit, rate: purchase ? profit / purchase : 0 };

@@ -14,6 +14,8 @@ import { Icon, type IconName } from "./Icon";
 import { SheetHost } from "./SheetHost";
 import { Toast } from "./Toast";
 
+import styles from "./account.module.css";
+
 const NAV: GlassTabItem[] = [
   { href: "/", label: "홈", icon: "home" },
   { href: "/fixed", label: "고정지출", icon: "fixed" },
@@ -27,7 +29,7 @@ const VIEWERS: Person[] = ["me", "wife"];
 /** 사이드바(웹), 상단 바, 하단 탭(모바일), 빠른 입력 버튼 */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { ready, prefs, period, data, theme, setPrefs, toggleTheme } = useLedger();
+  const { cloud, ready, prefs, period, data, theme, setPrefs, toggleTheme } = useLedger();
   const { openSheet, txFilter } = useUi();
   const { switchViewer } = useLedgerActions();
 
@@ -69,9 +71,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           + 지출·수입 입력
         </button>
         <div className="foot">
-          이 기기에만 저장돼요.
-          <br />
-          예시 데이터는 설정에서 초기화할 수 있어요.
+          {cloud ? (
+            <>
+              {WHO[cloud.role]} 계정으로 쓰고 있어요.
+              <br />
+              {cloud.status === "offline" ? "연결이 끊겼어요." : cloud.pending ? "저장하고 있어요." : "모두 저장됐어요."}
+            </>
+          ) : (
+            <>
+              이 기기에만 저장돼요.
+              <br />
+              예시 데이터는 설정에서 초기화할 수 있어요.
+            </>
+          )}
         </div>
       </aside>
 
@@ -84,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {md(period.start)} ~ {md(period.end)} · 급여일 {data.startDay}일 기준
             </span>
           </div>
-          <div className="viewer dviewer">보는 사람 {viewerSwitch}</div>
+          {!cloud && <div className="viewer dviewer">보는 사람 {viewerSwitch}</div>}
           <button
             type="button"
             className="iconbtn"
@@ -109,7 +121,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </header>
 
-        <main>{ready ? children : <div className="loading">불러오는 중…</div>}</main>
+        <main>
+          {cloud?.status === "offline" && (
+            <div className={styles.banner} role="status">
+              연결이 끊겼어요.{cloud.pending > 0 && ` 변경 ${cloud.pending}건은 연결되면 저장해요.`}
+            </div>
+          )}
+          {!!cloud?.rejected && (
+            <div className={styles.banner} role="alert">
+              변경 {cloud.rejected}건을 저장하지 못해 서버 기록으로 되돌렸어요.
+              <button type="button" className="btn ghost sm" onClick={cloud.dismissRejected}>확인</button>
+            </div>
+          )}
+          {ready ? children : <div className="loading">불러오는 중…</div>}
+        </main>
       </div>
 
       <GlassTabBar items={NAV} activeHref={pathname} />

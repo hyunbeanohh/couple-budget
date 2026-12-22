@@ -127,6 +127,8 @@ export interface LedgerData {
   notif: NotifSettings;
   /** 남편 주식 평가금액 합계를 아내에게 보여줄지 */
   stockShare: boolean;
+  /** 아내 화면이 서버에서 받은 주식 합계. 종목은 받지 않는다 */
+  stockTotal?: number | null;
 }
 
 export type Theme = "light" | "dark";

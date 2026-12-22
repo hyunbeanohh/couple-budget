@@ -15,7 +15,7 @@ const QUICK_AMOUNTS = [10_000, 50_000, 100_000];
 
 /** 지출·수입 빠른 입력 */
 export function TxSheet({ item, initial }: { item?: Transaction; initial: { date?: string; type?: TxType; vis?: Visibility } }) {
-  const { prefs, today, period, update } = useLedger();
+  const { cloud, prefs, today, period, update } = useLedger();
   const { closeSheet, showToast } = useUi();
   const { addTransaction, removeTransaction } = useLedgerActions();
 
@@ -149,7 +149,7 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
               </div>
             </div>
           </details>
-          <p className={styles.demo}><b>시연 모드</b> 개인 내역도 이 기기에서 볼 수 있어요.</p>
+          {!cloud && <p className={styles.demo}><b>시연 모드</b> 개인 내역도 이 기기에서 볼 수 있어요.</p>}
           {item && <div className="sheet-danger"><button className="btn danger block" type="button" onClick={() => setConfirmDelete(true)}>이 내역 삭제</button></div>}
         </div>
         <div className={styles.actions}>

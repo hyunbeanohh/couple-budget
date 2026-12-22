@@ -14,7 +14,7 @@ import { fromIso, toIso } from "@/lib/format";
 import { getPeriod, type Period } from "@/lib/period";
 import { createSampleData } from "@/lib/sample";
 import { STORAGE_KEY } from "@/lib/storage";
-import type { LedgerData, Preferences, Theme } from "@/lib/types";
+import type { LedgerData, Person, Preferences, Theme } from "@/lib/types";
 
 interface Stored {
   data: LedgerData;
@@ -98,13 +98,29 @@ const getOsTheme = (): Theme =>
 
 /* ---------- 컨텍스트 ---------- */
 
+/** 로그인해서 배우자와 함께 쓸 때의 정보 */
+export interface CloudContext {
+  email: string;
+  data: LedgerData;
+  role: Person;
+  paired: boolean;
+  status: "syncing" | "saved" | "offline";
+  pending: number;
+  rejected: number;
+  update: (recipe: (draft: LedgerData) => void) => void;
+  dismissRejected: () => void;
+  leave: () => void;
+}
+
 interface LedgerContextValue {
+  /** 로그인 없는 시연 모드에서는 null */
+  cloud: CloudContext | null;
   /** 브라우저에서 저장소를 읽은 뒤 true (서버 렌더링과 어긋나지 않게 화면을 늦게 그린다) */
   ready: boolean;
   /** 현재 기간에 한정한 화면용 데이터 */
   data: LedgerData;
-  /** CSV 내보내기에는 이전 기간 거래도 포함한다. */
-  allTransactions: LedgerData["tx"];
+  /** 내보내기용 전체 데이터. 이전 기간 거래도 포함한다. */
+  allData: LedgerData;
   prefs: Preferences;
   today: Date;
   period: Period;
@@ -119,25 +135,31 @@ interface LedgerContextValue {
 
 const LedgerContext = createContext<LedgerContextValue | null>(null);
 
-export function LedgerProvider({ children }: { children: ReactNode }) {
+export function LedgerProvider({ children, cloud = null }: { children: ReactNode; cloud?: CloudContext | null }) {
   const stored = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const ready = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const todayIso = useSyncExternalStore(subscribeDay, () => toIso(new Date()), () => "");
   const osTheme = useSyncExternalStore(subscribeColorScheme, getOsTheme, (): Theme => "light");
 
-  const theme: Theme = stored.prefs.theme ?? osTheme;
+  const allData = cloud?.data ?? stored.data;
+  const role = cloud?.role;
+  // 로그인했으면 언제나 내 계정 기준으로 본다
+  const prefs = useMemo(() => (role ? { ...stored.prefs, viewer: role } : stored.prefs), [stored.prefs, role]);
+  const theme: Theme = prefs.theme ?? osTheme;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  const update = useCallback((recipe: (draft: LedgerData) => void) => {
+  const updateLocal = useCallback((recipe: (draft: LedgerData) => void) => {
     setStored((prev) => {
       const draft = structuredClone(prev.data);
       recipe(draft);
       return { ...prev, data: draft };
     });
   }, []);
+
+  const update = cloud?.update ?? updateLocal;
 
   const setPrefs = useCallback((patch: Partial<Preferences>) => {
     setStored((prev) => ({ ...prev, prefs: { ...prev.prefs, ...patch } }));
@@ -157,17 +179,18 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     [todayIso],
   );
   const period = useMemo(
-    () => getPeriod(today, stored.data.startDay),
-    [today, stored.data.startDay],
+    () => getPeriod(today, allData.startDay),
+    [today, allData.startDay],
   );
 
-  const data = useMemo(() => ledgerForPeriod(stored.data, period, today), [stored.data, period, today]);
+  const data = useMemo(() => ledgerForPeriod(allData, period, today), [allData, period, today]);
   const value = useMemo<LedgerContextValue>(
     () => ({
+      cloud,
       ready,
       data,
-      allTransactions: stored.data.tx,
-      prefs: stored.prefs,
+      allData,
+      prefs,
       today,
       period,
       theme,
@@ -176,7 +199,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       toggleTheme,
       resetData,
     }),
-    [ready, stored, data, today, period, theme, update, setPrefs, toggleTheme, resetData],
+    [cloud, ready, data, allData, prefs, today, period, theme, update, setPrefs, toggleTheme, resetData],
   );
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
