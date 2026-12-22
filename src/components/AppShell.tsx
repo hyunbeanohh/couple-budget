@@ -91,7 +91,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="main">
         <header className="top">
           <div className="period">
-            <span className="mbrand">똔똔 가계부</span>
             <b>{period.label} 가계부</b>
             <span>
               {md(period.start)} ~ {md(period.end)} · 급여일 {data.startDay}일 기준
