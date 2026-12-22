@@ -15,7 +15,7 @@ export function HouseholdSetup({ userId, email, onDone }: { userId: string; emai
   const [mode, setMode] = useState<"create" | "join">("create");
   const [role, setRole] = useState<Person>("me");
   const [code, setCode] = useState("");
-  const [backup, setBackup] = useState<{ name: string; content: unknown } | null>(null);
+  const [backup, setBackup] = useState<{ content: unknown } | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const imported = backup && prepareImport(backup.content, role);
@@ -28,7 +28,7 @@ export function HouseholdSetup({ userId, email, onDone }: { userId: string; emai
     try {
       const content: unknown = JSON.parse(await file.text());
       if (!prepareImport(content, role)) throw new Error("not a backup");
-      setBackup({ name: file.name, content });
+      setBackup({ content });
     } catch {
       e.target.value = "";
       setMessage("똔똔 가계부 백업 파일이 아니에요.");
@@ -76,22 +76,24 @@ export function HouseholdSetup({ userId, email, onDone }: { userId: string; emai
                 ))}
               </div>
             </fieldset>
-            {/* 브라우저 기본 파일 버튼은 모양이 제각각이라 숨기고 칸 전체를 버튼으로 쓴다 */}
-            <label className={styles.file}>
-              <span className={styles.fileLabel}>쓰던 기록 가져오기 (선택)</span>
-              <input type="file" accept="application/json,.json" onChange={chooseBackup} />
-              <span className={styles.fileBox}>
-                <span>{backup?.name ?? "백업 파일 없음"}</span>
-                <b>파일 선택</b>
-              </span>
-            </label>
             {imported ? (
-              <p>
-                내역 {imported.data.tx.length}건, 고정지출 {imported.data.fixed.length}건, 자산 {imported.data.assets.length}건을 가져와요.
-                {imported.skipped > 0 && ` 배우자만 볼 수 있는 항목 ${imported.skipped}건은 빼고 가져와요.`}
-              </p>
+              <div className={styles.picked}>
+                <div role="status">
+                  <b>내역 {imported.data.tx.length}건을 가져와요</b>
+                  <div className="sub">
+                    고정지출 {imported.data.fixed.length}건, 자산 {imported.data.assets.length}건
+                    {imported.skipped > 0 && `. 배우자만 볼 수 있는 ${imported.skipped}건은 빼요`}
+                  </div>
+                </div>
+                <button type="button" onClick={() => setBackup(null)}>빼기</button>
+              </div>
             ) : (
-              <p>파일이 없으면 빈 가계부로 시작해요. 배우자는 만든 뒤 설정에서 초대할 수 있어요.</p>
+              // 백업 파일이 있는 사람만 쓰므로 한 줄로 두고, 줄 전체를 누를 수 있게 한다
+              <label className={styles.file}>
+                <input type="file" aria-label="쓰던 기록 가져오기" accept="application/json,.json" onChange={chooseBackup} />
+                <span>쓰던 기록이 있나요?</span>
+                <b>가져오기</b>
+              </label>
             )}
           </>
         ) : (
@@ -101,7 +103,7 @@ export function HouseholdSetup({ userId, email, onDone }: { userId: string; emai
           </div>
         )}
         {message && <p role="alert" className={styles.message}>{message}</p>}
-        <button type="submit" className="btn block" disabled={busy}>{busy ? "연결 중…" : mode === "create" ? "가계부 만들기" : "가계부 들어가기"}</button>
+        <button type="submit" className="btn block" disabled={busy}>{busy ? "연결 중…" : mode === "join" ? "가계부 들어가기" : imported ? "기록 가져와서 만들기" : "가계부 만들기"}</button>
         <div className={styles.account}>
           <div className="setrow">
             <div>{email}<div className="sub">다른 방법으로 가입한 적이 있으면 그 계정으로 로그인해 주세요.</div></div>
