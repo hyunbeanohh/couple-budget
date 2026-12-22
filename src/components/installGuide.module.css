@@ -1,0 +1,23 @@
+.banner { display: flex; align-items: center; margin-bottom: 12px; border-radius: 16px; background: var(--card); }
+.open { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 12px 0 12px 14px; text-align: left; }
+.open img { flex: none; border-radius: 10px; }
+.open span { min-width: 0; display: grid; gap: 2px; word-break: keep-all; }
+.open b { font-size: 15px; letter-spacing: -.01em; }
+.open small { color: var(--sub); font-size: 13px; }
+.close { flex: none; width: 48px; min-height: 48px; display: grid; place-items: center; color: var(--sub); }
+@media (min-width: 1024px) { .banner { display: none; } }
+
+.lead { margin: 0 0 16px; color: var(--sub); font-size: 14px; line-height: 1.55; word-break: keep-all; }
+/* 공통 .seg보다 우선하도록 두 번 쓴다 */
+.phones.phones { display: grid; grid-template-columns: 1fr 1fr; }
+.phones.phones button { min-height: 42px; font-size: 14px; }
+.steps { margin: 20px 0 4px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 18px; }
+.steps li { counter-increment: step; display: flex; gap: 12px; font-size: 15px; line-height: 1.75; word-break: keep-all; }
+.steps li::before { content: counter(step); flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--fill); font-size: 13px; font-weight: 700; }
+.steps li > div { min-width: 0; }
+.steps small { display: block; margin-top: 2px; color: var(--sub); font-size: 13px; line-height: 1.5; }
+.key { padding: 3px 7px; border-radius: 7px; background: var(--fill); font-weight: 600; white-space: nowrap; }
+.key svg { margin-right: 4px; vertical-align: -2px; }
+.only svg { margin-right: 0; }
+.address { min-width: 0; overflow-wrap: anywhere; font-size: 14px; user-select: all; }
+.status { min-height: 20px; margin: 0 0 8px; color: var(--sub); font-size: 13px; }

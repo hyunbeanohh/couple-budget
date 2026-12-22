@@ -14,7 +14,11 @@ export type IconName =
   | "plus"
   | "ok"
   | "dots"
-  | "lock";
+  | "lock"
+  | "share"
+  | "addbox"
+  | "more"
+  | "close";
 
 const STROKE = {
   fill: "none",
@@ -74,6 +78,21 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="19" cy="12" r="1.8" />
     </g>
   ),
+  share: <path {...STROKE} d="M12 15V3M8 6.5 12 3l4 3.5M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" />,
+  addbox: (
+    <g {...STROKE}>
+      <rect x="4" y="4" width="16" height="16" rx="4" />
+      <path d="M12 8.5v7M8.5 12h7" />
+    </g>
+  ),
+  more: (
+    <g fill="currentColor">
+      <circle cx="12" cy="5" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="12" cy="19" r="1.8" />
+    </g>
+  ),
+  close: <path {...STROKE} d="M6 6l12 12M18 6 6 18" />,
   lock: (
     <g {...STROKE} strokeWidth={2.4}>
       <rect x="5" y="11" width="14" height="10" rx="2" />

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import appIcon from "@/app/apple-icon.png";
 import { errorMessage, lastLoginMethod, signIn, signUp, startKakaoSignIn } from "@/lib/supabase";
+import { InstallBanner } from "./InstallGuide";
 import { KakaoButton } from "./KakaoButton";
 
 import styles from "./account.module.css";
@@ -49,6 +50,7 @@ export function LoginScreen({ message, setMessage }: { message: string; setMessa
     return (
       <main className={styles.page}>
         <div className={styles.login}>
+          <InstallBanner />
           <div className={styles.intro}>
             <Image className={styles.icon} src={appIcon} alt="" width={72} height={72} priority />
             <h1>둘이 같이 쓰는<br />똔똔 가계부</h1>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { InstallRow } from "@/components/InstallGuide";
 import { PersonChip, Switch } from "@/components/ui";
 import { visibleTransactions } from "@/lib/calc";
 import { CATEGORIES, getCategory, WHO } from "@/lib/constants";
@@ -114,6 +115,7 @@ export default function SettingsPage() {
       <p className="note">지금은 알림 설정만 저장돼요. 푸시 알림은 발송하지 않아요.</p>
     </section>
     <section className="card"><h3>화면 설정</h3>
+      <InstallRow />
       <div className="setrow"><span>금액 가리기</span><Switch on={prefs.hide} label="금액 가리기" onToggle={() => setPrefs({ hide: !prefs.hide })} /></div>
       <div className="setrow"><label htmlFor="setting-theme">화면 테마</label><select className="btn ghost sm" id="setting-theme" value={prefs.theme ?? "system"} onChange={e => setPrefs({ theme: e.target.value === "dark" ? "dark" : e.target.value === "light" ? "light" : null })}>
         <option value="system">기기 설정 따르기</option><option value="light">라이트 모드</option><option value="dark">다크 모드</option>
