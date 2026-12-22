@@ -28,10 +28,7 @@ export default function HomePage() {
   const budgetAlerts = CATEGORIES.filter(c => !!data.budgets[c.id] && (spending[c.id] ?? 0) >= data.budgets[c.id] * 0.8);
   return <div className={styles.home}>
     <section className={`card ${styles.balance}`}>
-      <div className="between">
-        <h1 className={styles.label}>지금 쓸 수 있는 돈</h1>
-        <span className={styles.badge}>입금 기준</span>
-      </div>
+      <h1 className={styles.label}>지금 쓸 수 있는 돈</h1>
       <div className={`num ${styles.amount}`}>
         {money(Math.abs(balance))}
         {!prefs.hide && balance < 0 && <span>부족</span>}
@@ -39,7 +36,7 @@ export default function HomePage() {
       <div className={styles.detail}>현재 남은 돈<b>{money(totals.nowLeft)}</b></div>
       <div className={styles.detail}>아직 안 낸 고정비<b>−{money(totals.fixedUnpaid)}</b></div>
       <details className={`${styles.calc} ${styles.breakdown}`}>
-        <summary><span>미입금 급여는 제외했어요</span>계산 기준</summary>
+        <summary><span>아직 안 들어온 급여는 뺐어요</span>계산 기준</summary>
         <div className="setrow"><span>입금된 수입</span><b>{money(totals.received)}</b></div>
         <div className="setrow"><span>낸 고정지출</span><b>− {money(totals.fixedPaid)}</b></div>
         <div className="setrow"><span>공동 변동지출</span><b>− {money(totals.sharedVar)}</b></div>
