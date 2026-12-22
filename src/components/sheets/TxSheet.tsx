@@ -14,9 +14,9 @@ import styles from "./entry.module.css";
 const QUICK_AMOUNTS = [10_000, 50_000, 100_000];
 
 /** 지출·수입 빠른 입력 */
-export function TxSheet({ item, initial }: { item?: Transaction; initial: { date?: string; type?: TxType; vis?: Visibility; returnTo?: unknown } }) {
+export function TxSheet({ item, initial }: { item?: Transaction; initial: { date?: string; type?: TxType; vis?: Visibility } }) {
   const { cloud, prefs, today, period, update } = useLedger();
-  const { closeSheet, setPickedDate, showToast } = useUi();
+  const { closeSheet, showToast } = useUi();
   const { addTransaction, removeTransaction } = useLedgerActions();
 
   const [type, setType] = useState<TxType>(item?.type ?? initial.type ?? "expense");
@@ -64,8 +64,6 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
       return;
     }
     const id = addTransaction(fields);
-    // 다음 입력이 지난 날짜로 들어가지 않게 달력 선택을 오늘로 돌린다
-    if (!initial.returnTo) setPickedDate(null);
     closeSheet();
     showToast(`${date === toIso(today) ? "" : `${md(fromIso(date))} `}${type === "income" ? "수입" : "지출"} ${won(amount, prefs.hide)} 저장`, () =>
       removeTransaction(id),
