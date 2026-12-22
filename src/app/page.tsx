@@ -10,6 +10,8 @@ import { CATEGORIES } from "@/lib/constants";
 import { won } from "@/lib/format";
 import { dueDateInPeriod } from "@/lib/period";
 import { useLedger } from "@/store/ledger";
+import type { Income } from "@/lib/types";
+import { SettingsEditor } from "./settings/SettingsEditor";
 import styles from "./home.module.css";
 
 export default function HomePage() {
@@ -17,6 +19,7 @@ export default function HomePage() {
   const totals = monthTotals(data);
   const balance = useAnimatedNumber(totals.nowLeft - totals.fixedUnpaid);
   const [expanded, setExpanded] = useState(false);
+  const [salary, setSalary] = useState<Income | null>(null);
   const money = (n: number) => won(n, prefs.hide);
   const due = (day: number) => dueDateInPeriod(day, period, data.startDay);
   const received = data.incomes.filter(i => i.received);
@@ -51,7 +54,7 @@ export default function HomePage() {
       <div id="pending-tasks">
         {tasks.slice(0, expanded ? tasks.length : 3).map(task =>
           "received" in task
-            ? <IncomeRow key={task.id} income={task} />
+            ? <IncomeRow key={task.id} income={task} onSetup={() => setSalary(task)} />
             : <FixedRow key={task.id} item={task} />
         )}
       </div>
@@ -75,5 +78,6 @@ export default function HomePage() {
         {data.goals.map(g => <div className="setrow" key={g.id}><b>{g.name}</b><span className="num">{g.target ? Math.round(100 * g.now / g.target) : 0}%</span></div>)}
       </details>
     </section>
+    {salary && <SettingsEditor editor={{ kind: "income", income: salary }} onClose={() => setSalary(null)} />}
   </div>;
 }

@@ -23,11 +23,25 @@ export function DueTag({ date }: { date: Date }) {
   return <span className="dd late">{-n}일 지남</span>;
 }
 
-/** 급여 입금 체크 줄 */
-export function IncomeRow({ income }: { income: Income }) {
+/** 급여 입금 체크 줄. 금액을 아직 안 넣었으면 체크 대신 입력을 안내한다. */
+export function IncomeRow({ income, onSetup }: { income: Income; onSetup?: () => void }) {
   const { data, prefs, period } = useLedger();
   const { toggleIncome } = useLedgerActions();
   const due = dueDateInPeriod(income.day, period, data.startDay);
+
+  if (onSetup && !income.amount && !income.received) {
+    return (
+      <button type="button" className="item" onClick={onSetup}>
+        <span className="grow">
+          <span className="nm">
+            {income.name} <PersonChip who={income.owner} />
+          </span>
+          <span className="sub">급여를 입력해 주세요</span>
+        </span>
+        <span className="amt act">입력하기</span>
+      </button>
+    );
+  }
 
   return (
     <button

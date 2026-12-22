@@ -336,6 +336,11 @@ button {
   white-space: nowrap;
 }
 
+/* 금액 자리에 놓는 동작 글자 */
+.amt.act {
+  color: var(--brand-weak-fg);
+}
+
 .chip {
   font-size: 11px;
   font-weight: 600;
