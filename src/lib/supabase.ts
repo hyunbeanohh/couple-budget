@@ -168,12 +168,36 @@ async function authorized<T>(path: string, init: ApiInit = {}): Promise<T> {
   }
 }
 
+/* ---------- 최근 로그인 방법 ---------- */
+
+const LAST_LOGIN_KEY = "ttobuga-last-login";
+export type LoginMethod = "kakao" | "email";
+
+/** 이 기기에서 마지막으로 성공한 로그인 방법. 로그아웃해도 남는다. */
+export function lastLoginMethod(): LoginMethod | null {
+  try {
+    const method = window.localStorage.getItem(LAST_LOGIN_KEY);
+    return method === "kakao" || method === "email" ? method : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberLogin(method: LoginMethod) {
+  try {
+    window.localStorage.setItem(LAST_LOGIN_KEY, method);
+  } catch {
+    // 안내 표시만 빠지고 로그인에는 영향이 없다
+  }
+}
+
 export async function signIn(email: string, password: string) {
   const session = toSession((await send("/auth/v1/token?grant_type=password", {
     method: "POST",
     body: { email, password },
   })) as TokenResponse);
   if (!session) throw new ApiError(500, "", "로그인 응답을 읽지 못했어요");
+  rememberLogin("email");
   setSession(session);
 }
 
@@ -183,7 +207,10 @@ export async function signUp(email: string, password: string): Promise<boolean> 
     method: "POST",
     body: { email, password },
   })) as TokenResponse);
-  if (session) setSession(session);
+  if (session) {
+    rememberLogin("email");
+    setSession(session);
+  }
   return !!session;
 }
 
@@ -254,7 +281,10 @@ export function finishKakaoSignIn(): Promise<string> {
         method: "POST",
         body: { auth_code: code, code_verifier: verifier },
       })) as TokenResponse);
-      if (session) setSession(session);
+      if (session) {
+        rememberLogin("kakao");
+        setSession(session);
+      }
       return session ? "" : "카카오 로그인을 마치지 못했어요. 다시 해 주세요.";
     } catch (e) {
       return errorMessage(e);

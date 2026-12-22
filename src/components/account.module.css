@@ -12,8 +12,25 @@
 /* 카카오 디자인 가이드: 배경 #FEE500, 글자 검정 85%, 모서리 12px, 심볼 모양·색 변경 금지 */
 .kakao { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; background: #fee500; color: rgb(0 0 0 / 85%); font-size: 16px; font-weight: 600; }
 .kakao:disabled { opacity: .6; }
-.divider { display: flex; align-items: center; gap: 12px; color: var(--sub); font-size: 13px; }
-.divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+
+/* 로그인: 소개는 가운데, 버튼은 엄지가 닿는 아래쪽 */
+.login { width: 100%; max-width: 400px; min-height: calc(100dvh - 48px); display: flex; flex-direction: column; gap: 24px; }
+@media (min-width: 600px) { .login { min-height: 560px; } }
+.intro { flex: 1; display: grid; align-content: center; justify-items: start; gap: 16px; }
+.intro > * { margin: 0; }
+.intro h1 { font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
+.intro p { color: var(--sub); font-size: 16px; line-height: 1.55; }
+.icon { border-radius: 18px; }
+.form { width: 100%; display: grid; gap: 14px; }
+.form :global(.field) { margin: 0; }
+.password { position: relative; }
+.password :global(.input) { padding-right: 72px; }
+.reveal { position: absolute; inset: 0 4px 0 auto; min-width: 60px; color: var(--sub); font-size: 14px; }
+.actions { display: grid; gap: 8px; }
+.text { min-height: 48px; color: var(--sub); font-size: 15px; }
+.recent { position: relative; justify-self: center; margin: 0 0 4px; padding: 6px 12px; border-radius: 8px; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 600; }
+.recent::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; margin-left: -4px; background: inherit; transform: rotate(45deg); }
+.login .message { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--fill); color: var(--fg); font-size: 14px; line-height: 1.5; }
 
 .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 13px; }
 .code { font-size: 20px; font-weight: 700; letter-spacing: 1px; user-select: all; }

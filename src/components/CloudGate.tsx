@@ -25,7 +25,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
   }, [returning]);
 
   if (session === undefined || returning) return loading;
-  if (!session) return <LoginScreen notice={notice} />;
+  if (!session) return <LoginScreen message={notice} setMessage={setNotice} />;
   return (
     <>
       {notice && <div className={styles.banner} role="alert">{notice}</div>}
