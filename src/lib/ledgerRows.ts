@@ -22,7 +22,7 @@ const DEFAULT_NOTIF: NotifSettings = { due: true, salary: true, budget: true, pa
 export function createEmptyData(): LedgerData {
   return {
     version: 1,
-    startDay: 25,
+    startDay: 1,
     incomes: [
       { id: "salary-me", owner: "me", name: "남편 급여", amount: 0, day: 25, received: false },
       { id: "salary-wife", owner: "wife", name: "아내 급여", amount: 0, day: 25, received: false },
@@ -40,7 +40,7 @@ export function createEmptyData(): LedgerData {
 }
 
 const keyOf = (r: Pick<Row, "kind" | "id">) => `${r.kind}/${r.id}`;
-const settingIds = (role: Person) => ["startDay", "budgets", "history", "stockShare", `notif-${role}`];
+const settingIds = (role: Person) => ["startDay", "carry", "budgets", "history", "stockShare", `notif-${role}`];
 
 /** 화면 데이터를 DB 줄로 바꾼다. 상대의 비공개 항목은 저장할 권한이 없으므로 뺀다. */
 export function toRows(d: LedgerData, role: Person): Row[] {
@@ -55,6 +55,7 @@ export function toRows(d: LedgerData, role: Person): Row[] {
     ...d.assets.map(({ id, owner, vis, ...data }) => row("asset", id, owner, vis, data)),
     ...d.stocks.map(({ id, ...data }) => row("stock", id, "me", "private", data)),
     row("setting", "startDay", "joint", "shared", { value: d.startDay }),
+    ...(d.carry ? [row("setting", "carry", "joint", "shared", d.carry)] : []),
     row("setting", "budgets", "joint", "shared", d.budgets),
     row("setting", "history", "joint", "shared", { months: d.history }),
     row("setting", "stockShare", "joint", "shared", { on: d.stockShare, total }),
@@ -79,7 +80,8 @@ export function fromRows(rows: Row[], role: Person): LedgerData {
   const share = setting("stockShare") as { on?: boolean; total?: number | null } | undefined;
   return {
     version: 1,
-    startDay: (setting("startDay") as { value?: number } | undefined)?.value ?? 25,
+    startDay: (setting("startDay") as { value?: number } | undefined)?.value ?? 1,
+    carry: setting("carry") as LedgerData["carry"],
     incomes: pick<Income>("income", "owner"),
     fixed: pick<FixedExpense>("fixed"),
     tx: pick<Transaction>("tx", "owner", "vis"),

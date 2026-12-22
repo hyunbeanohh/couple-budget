@@ -154,7 +154,8 @@ export function CategoryDonut({
 }
 
 /** 순자산 추이 선 그래프 */
-export function NetWorthLine({ data, hide }: { data: MonthSummary[]; hide: boolean }) {
+export function NetWorthLine({ data: months, hide }: { data: MonthSummary[]; hide: boolean }) {
+  const data = months.flatMap(({ label, nw }) => (nw === undefined ? [] : [{ label, nw }]));
   const [ref, width] = useWidth<HTMLDivElement>();
   const H = 90;
   const values = data.map((m) => m.nw);

@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="period">
             <b>{period.label} 가계부</b>
             <span>
-              {md(period.start)} ~ {md(period.end)} · 급여일 {data.startDay}일 기준
+              {md(period.start)} ~ {md(period.end)}{data.startDay > 1 && ` · 매월 ${data.startDay}일 시작`}
             </span>
           </div>
           {!cloud && <div className="viewer dviewer">보는 사람 {viewerSwitch}</div>}

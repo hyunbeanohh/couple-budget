@@ -59,7 +59,7 @@ export function TxCalendar({ list, filter }: CalendarProps) {
     <div className={styles.calendar}>
       <p className={styles.period}>
         <strong>{md(period.start)} – {md(period.end)}</strong>
-        <span>{mobile ? "급여일부터 한 달" : "날짜를 선택해 지출과 수입을 관리하세요."}</span>
+        <span>{mobile ? (data.startDay > 1 ? `매월 ${data.startDay}일부터 한 달` : "1일부터 말일까지") : "날짜를 선택해 지출과 수입을 관리하세요."}</span>
       </p>
       <div className="cal">
         {WEEKDAYS.map(w => <div key={w} className="wd">{w}</div>)}

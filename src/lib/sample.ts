@@ -3,20 +3,21 @@ import type { LedgerData } from "./types";
 /**
  * 처음 열었을 때 보여줄 예시 데이터.
  * 실제 개인 정보가 아니며, 설정 > 데이터 초기화로 언제든 되돌릴 수 있다.
- * 날짜는 2026-11-25 ~ 2026-12-24 기간 기준이다.
+ * 날짜는 2026년 12월 기준이다.
  */
 export function createSampleData(): LedgerData {
   return {
     version: 1,
-    startDay: 25,
+    startDay: 1,
+    carry: { start: "2026-12-01", amount: 2_400_000 },
     incomes: [
-      { id: "i1", owner: "me", name: "남편 급여", amount: 3_000_000, day: 25, received: true, recvDate: "2026-11-25" },
-      { id: "i2", owner: "wife", name: "아내 급여", amount: 3_000_000, day: 15, received: false },
+      { id: "i1", owner: "me", name: "남편 급여", amount: 3_000_000, day: 25, received: false },
+      { id: "i2", owner: "wife", name: "아내 급여", amount: 3_000_000, day: 10, received: true, recvDate: "2026-12-10" },
     ],
     fixed: [
-      { id: "f1", name: "공동 적금", amount: 1_000_000, day: 25, payer: "joint", varies: false, paid: true, paidBy: "me", paidOn: "2026-11-25" },
-      { id: "f2", name: "관리비", amount: 280_000, day: 25, payer: "joint", varies: true, paid: true, actual: 263_400, paidBy: "wife", paidOn: "2026-11-25" },
-      { id: "f3", name: "남편 용돈", amount: 400_000, day: 25, payer: "joint", varies: false, paid: true, paidBy: "me", paidOn: "2026-11-25" },
+      { id: "f1", name: "공동 적금", amount: 1_000_000, day: 1, payer: "joint", varies: false, paid: true, paidBy: "me", paidOn: "2026-12-01" },
+      { id: "f2", name: "관리비", amount: 280_000, day: 1, payer: "joint", varies: true, paid: true, actual: 263_400, paidBy: "wife", paidOn: "2026-12-01" },
+      { id: "f3", name: "남편 용돈", amount: 400_000, day: 1, payer: "joint", varies: false, paid: true, paidBy: "me", paidOn: "2026-12-01" },
       { id: "f4", name: "정기 후원", amount: 50_000, day: 5, payer: "me", varies: false, paid: true, paidBy: "me", paidOn: "2026-12-05" },
       { id: "f5", name: "보험료(2인)", amount: 210_000, day: 10, payer: "me", varies: false, paid: false },
       { id: "f6", name: "아내 용돈", amount: 400_000, day: 15, payer: "joint", varies: false, paid: false },
@@ -25,11 +26,11 @@ export function createSampleData(): LedgerData {
       { id: "f9", name: "대출 이자", amount: 300_000, day: 20, payer: "joint", varies: false, paid: false },
     ],
     tx: [
-      { id: "t1", date: "2026-11-25", type: "expense", amount: 142_300, cat: "food", memo: "이마트 장보기", owner: "wife", vis: "shared" },
-      { id: "t2", date: "2026-11-27", type: "expense", amount: 24_000, cat: "eat", memo: "치킨 배달", owner: "me", vis: "shared" },
-      { id: "t3", date: "2026-11-29", type: "expense", amount: 70_000, cat: "car", memo: "주유", owner: "me", vis: "shared" },
-      { id: "t4", date: "2026-11-30", type: "expense", amount: 18_500, cat: "home", memo: "다이소", owner: "wife", vis: "shared" },
-      { id: "t5", date: "2026-12-01", type: "expense", amount: 86_400, cat: "food", memo: "쿠팡 장보기", owner: "wife", vis: "shared" },
+      { id: "t1", date: "2026-12-01", type: "expense", amount: 142_300, cat: "food", memo: "이마트 장보기", owner: "wife", vis: "shared" },
+      { id: "t2", date: "2026-12-01", type: "expense", amount: 24_000, cat: "eat", memo: "치킨 배달", owner: "me", vis: "shared" },
+      { id: "t3", date: "2026-12-02", type: "expense", amount: 70_000, cat: "car", memo: "주유", owner: "me", vis: "shared" },
+      { id: "t4", date: "2026-12-02", type: "expense", amount: 18_500, cat: "home", memo: "다이소", owner: "wife", vis: "shared" },
+      { id: "t5", date: "2026-12-03", type: "expense", amount: 86_400, cat: "food", memo: "쿠팡 장보기", owner: "wife", vis: "shared" },
       { id: "t6", date: "2026-12-02", type: "expense", amount: 9_500, cat: "eat", memo: "점심", owner: "me", vis: "private" },
       { id: "t7", date: "2026-12-03", type: "expense", amount: 15_800, cat: "med", memo: "병원", owner: "wife", vis: "shared" },
       { id: "t8", date: "2026-12-05", type: "expense", amount: 68_000, cat: "eat", memo: "고기집 외식", owner: "me", vis: "shared" },

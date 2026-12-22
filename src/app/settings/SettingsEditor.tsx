@@ -6,12 +6,14 @@ import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
 import { useLedgerActions } from "@/store/actions";
 import type { CategoryId, Goal, Income } from "@/lib/types";
+import { carryFor } from "@/lib/calc";
 import { getCategory } from "@/lib/constants";
 import { getPeriod } from "@/lib/period";
 import { md } from "@/lib/format";
 
 export type Editor =
   | { kind: "period"; day: number }
+  | { kind: "balance"; value: number }
   | { kind: "income"; income: Income }
   | { kind: "budget"; category: CategoryId; value: number }
   | { kind: "goal"; goal?: Goal }
@@ -20,16 +22,16 @@ export type Editor =
 const validMoney = (n: number) => Number.isSafeInteger(n) && n >= 0;
 
 export function SettingsEditor({ editor, onClose }: { editor: Editor; onClose: () => void }) {
-  const { today, update, resetData } = useLedger();
+  const { today, period, update, resetData } = useLedger();
   const { showToast } = useUi();
   const { newId } = useLedgerActions();
   const [day, setDay] = useState(editor.kind === "period" ? editor.day : editor.kind === "income" ? editor.income.day : 1);
-  const [amount, setAmount] = useState(editor.kind === "budget" ? editor.value : editor.kind === "income" ? editor.income.amount : editor.kind === "goal" ? editor.goal?.target ?? 0 : 0);
+  const [amount, setAmount] = useState(editor.kind === "budget" || editor.kind === "balance" ? editor.value : editor.kind === "income" ? editor.income.amount : editor.kind === "goal" ? editor.goal?.target ?? 0 : 0);
   const [name, setName] = useState(editor.kind === "goal" ? editor.goal?.name ?? "" : "");
   const [saved, setSaved] = useState(editor.kind === "goal" ? editor.goal?.now ?? 0 : 0);
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const title = editor.kind === "period" ? "한 달 시작일" : editor.kind === "income" ? `${editor.income.name} 설정` : editor.kind === "budget" ? `${getCategory(editor.category).name} 예산` : editor.kind === "goal" ? (editor.goal ? "공동 목표 수정" : "공동 목표 추가") : "예시 데이터로 초기화";
+  const title = editor.kind === "period" ? "한 달 시작일" : editor.kind === "balance" ? "지금 남아 있는 생활비" : editor.kind === "income" ? `${editor.income.name} 설정` : editor.kind === "budget" ? `${getCategory(editor.category).name} 예산` : editor.kind === "goal" ? (editor.goal ? "공동 목표 수정" : "공동 목표 추가") : "예시 데이터로 초기화";
   const finish = (message: string) => { onClose(); showToast(message); };
 
   function save(e: FormEvent<HTMLFormElement>) {
@@ -44,6 +46,7 @@ export function SettingsEditor({ editor, onClose }: { editor: Editor; onClose: (
     }
     if (!validMoney(amount) || !validMoney(saved)) return setError("금액은 0 이상의 정수로 입력해 주세요. 너무 큰 금액은 저장할 수 없어요.");
     if (editor.kind === "goal" && (!name.trim() || !amount)) return setError("목표 이름과 0원보다 큰 목표 금액을 입력해 주세요.");
+    if (editor.kind === "balance") update(d => { d.carry = carryFor(amount, d, period, today); });
     if (editor.kind === "period") update(d => { d.startDay = day; });
     if (editor.kind === "income") update(d => {
       const row = d.incomes.find(i => i.id === editor.income.id);
@@ -78,8 +81,9 @@ export function SettingsEditor({ editor, onClose }: { editor: Editor; onClose: (
         <input id="setting-goal-name" className="input" value={name} maxLength={60} onChange={e => setName(e.target.value)} required />
       </div>}
       {editor.kind !== "reset" && editor.kind !== "period" && !deleting && <div className="field">
-        <label htmlFor="setting-amount">{editor.kind === "budget" ? "분류 예산" : editor.kind === "income" ? "월 급여" : "목표 금액"} (원)</label>
+        <label htmlFor="setting-amount">{editor.kind === "budget" ? "분류 예산" : editor.kind === "income" ? "월 급여" : editor.kind === "balance" ? "남아 있는 금액" : "목표 금액"} (원)</label>
         <MoneyInput id="setting-amount" value={amount} onChange={setAmount} />
+        {editor.kind === "balance" && <p className="sub">지금 통장에 있는 생활비를 그대로 넣어 주세요. ‘현재 남은 돈’이 이 금액으로 맞춰지고, 남은 돈은 다음 달로 자동으로 넘어가요.</p>}
       </div>}
       {editor.kind === "goal" && !deleting && <div className="field">
         <label htmlFor="setting-saved">모은 금액 (원)</label>

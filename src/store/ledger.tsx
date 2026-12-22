@@ -9,12 +9,12 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { ledgerForPeriod } from "@/lib/calc";
+import { ledgerForPeriod, settleChecks } from "@/lib/calc";
 import { fromIso, toIso } from "@/lib/format";
 import { getPeriod, type Period } from "@/lib/period";
 import { createSampleData } from "@/lib/sample";
 import { STORAGE_KEY } from "@/lib/storage";
-import type { LedgerData, Person, Preferences, Theme } from "@/lib/types";
+import type { LedgerData, PeriodData, Person, Preferences, Theme } from "@/lib/types";
 
 interface Stored {
   data: LedgerData;
@@ -122,7 +122,7 @@ interface LedgerContextValue {
   /** 브라우저에서 저장소를 읽은 뒤 true (서버 렌더링과 어긋나지 않게 화면을 늦게 그린다) */
   ready: boolean;
   /** 현재 기간에 한정한 화면용 데이터 */
-  data: LedgerData;
+  data: PeriodData;
   /** 내보내기용 전체 데이터. 이전 기간 거래도 포함한다. */
   allData: LedgerData;
   prefs: Preferences;
@@ -163,8 +163,6 @@ export function LedgerProvider({ children, cloud = null }: { children: ReactNode
     });
   }, []);
 
-  const update = cloud?.update ?? updateLocal;
-
   const setPrefs = useCallback((patch: Partial<Preferences>) => {
     setStored((prev) => ({ ...prev, prefs: { ...prev.prefs, ...patch } }));
   }, []);
@@ -185,6 +183,17 @@ export function LedgerProvider({ children, cloud = null }: { children: ReactNode
   const period = useMemo(
     () => getPeriod(today, allData.startDay),
     [today, allData.startDay],
+  );
+
+  const save = cloud?.update ?? updateLocal;
+  // 금액이나 체크를 고치기 전에 지난달 체크를 먼저 보관한다
+  const update = useCallback(
+    (recipe: (draft: LedgerData) => void) =>
+      save((draft) => {
+        Object.assign(draft, settleChecks(draft, period, today));
+        recipe(draft);
+      }),
+    [save, period, today],
   );
 
   const data = useMemo(() => ledgerForPeriod(allData, period, today), [allData, period, today]);

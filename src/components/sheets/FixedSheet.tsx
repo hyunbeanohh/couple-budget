@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { WHO } from "@/lib/constants";
+import { toIso } from "@/lib/format";
 import type { FixedExpense, Payer } from "@/lib/types";
 import { useLedgerActions } from "@/store/actions";
 import { useLedger } from "@/store/ledger";
@@ -13,7 +14,7 @@ const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
 /** 고정지출 추가·수정·삭제 */
 export function FixedSheet({ id }: { id: string | null }) {
-  const { data, update } = useLedger();
+  const { data, period, update } = useLedger();
   const { closeSheet, showToast } = useUi();
   const { newId } = useLedgerActions();
   const existing = id ? data.fixed.find((f) => f.id === id) : undefined;
@@ -51,22 +52,32 @@ export function FixedSheet({ id }: { id: string | null }) {
     closeSheet();
     if (mode === "now") {
       update((d) => {
-        d.fixed = d.fixed.filter((f) => f.id !== snapshot.id);
+        const f = d.fixed.find((x) => x.id === snapshot.id);
+        if (!f?.past?.length) {
+          d.fixed = d.fixed.filter((x) => x.id !== snapshot.id);
+          return;
+        }
+        // 지난달에 낸 기록은 잔액과 통계에 필요하므로 이번 달부터 숨기기만 한다
+        const { start } = period;
+        const endsOn = toIso(new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1));
+        Object.assign(f, { endsOn, paid: false, actual: null, paidBy: null, paidOn: null });
       });
       showToast(`${snapshot.name} 삭제`, () =>
         update((d) => {
-          d.fixed.splice(index, 0, snapshot);
+          const f = d.fixed.find((x) => x.id === snapshot.id);
+          if (f) Object.assign(f, { endsOn: null }, snapshot);
+          else d.fixed.splice(index, 0, snapshot);
         }),
       );
     } else {
       update((d) => {
         const f = d.fixed.find((x) => x.id === snapshot.id);
-        if (f) f.endNext = true;
+        if (f) Object.assign(f, { endNext: true, endsOn: toIso(period.end) });
       });
       showToast(`${snapshot.name}은(는) 이번 달까지만 나와요`, () =>
         update((d) => {
           const f = d.fixed.find((x) => x.id === snapshot.id);
-          if (f) f.endNext = false;
+          if (f) Object.assign(f, { endNext: false, endsOn: null });
         }),
       );
     }

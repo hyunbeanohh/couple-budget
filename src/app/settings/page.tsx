@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { InstallRow } from "@/components/InstallGuide";
 import { PersonChip, Switch } from "@/components/ui";
-import { visibleTransactions } from "@/lib/calc";
+import { monthTotals, visibleTransactions } from "@/lib/calc";
 import { CATEGORIES, getCategory, WHO } from "@/lib/constants";
 import { md, toIso, won } from "@/lib/format";
 import type { NotifSettings } from "@/lib/types";
@@ -48,6 +48,7 @@ export default function SettingsPage() {
   const { showToast } = useUi();
   const [editor, setEditor] = useState<Editor | null>(null);
   const money = (value: number) => won(value, prefs.hide);
+  const { nowLeft } = monthTotals(data);
 
   function download(parts: string[], type: string, name: string) {
     const url = URL.createObjectURL(new Blob(parts, { type }));
@@ -91,6 +92,7 @@ export default function SettingsPage() {
       <div className="setrow"><span>가계부 이름</span><b>똔똔 가계부</b></div>
       <div className="setrow"><div>한 달 시작일<div className="sub">매월 1일부터 28일 중 선택</div></div><EditButton label="한 달 시작일 변경" onClick={() => setEditor({ kind: "period", day: data.startDay })}>매월 {data.startDay}일</EditButton></div>
       <div className="setrow"><div>이번 기간<div className="sub">끝나는 달을 기준으로 표시해요</div></div><b>{md(period.start)} ~ {md(period.end)} ({period.label})</b></div>
+      <div className="setrow"><div>지금 남아 있는 생활비<div className="sub">실제 통장 금액과 다르면 맞춰 주세요</div></div><EditButton label="지금 남아 있는 생활비 맞추기" onClick={() => setEditor({ kind: "balance", value: Math.max(0, nowLeft) })}>{money(nowLeft)}</EditButton></div>
       <div className="setrow"><span>멤버</span><div><PersonChip who="me" /> <PersonChip who="wife" /></div></div>
       {!cloud && <p className="note">이 브라우저에서 두 사람의 화면을 전환하는 시연용 가계부예요. 계정 초대나 기기 간 동기화는 지원하지 않아요.</p>}
     </section>

@@ -19,6 +19,14 @@ export interface Category {
   color: string;
 }
 
+/** 지난 기간에 체크한 입금·납부 한 건 */
+export interface PastCheck {
+  /** YYYY-MM-DD */
+  date: string;
+  amount: number;
+  by?: Person | null;
+}
+
 export interface Income {
   id: string;
   owner: Person;
@@ -29,6 +37,7 @@ export interface Income {
   received: boolean;
   /** 입금 체크한 날짜 (YYYY-MM-DD, 이전 버전은 M/D) */
   recvDate?: string | null;
+  past?: PastCheck[];
 }
 
 export interface FixedExpense {
@@ -47,8 +56,11 @@ export interface FixedExpense {
   paidBy?: Person | null;
   /** 납부 체크한 날짜 (YYYY-MM-DD, 이전 버전은 M/D) */
   paidOn?: string | null;
+  past?: PastCheck[];
   /** "다음 달부터 삭제"를 고른 항목 */
   endNext?: boolean;
+  /** 삭제한 항목을 보여 줄 마지막 날 (YYYY-MM-DD). 지난 납부 기록 때문에 줄은 남겨 둔다 */
+  endsOn?: string | null;
 }
 
 export interface Transaction {
@@ -96,8 +108,8 @@ export interface MonthSummary {
   label: string;
   inc: number;
   exp: number;
-  /** 월말 순자산 (공개 기준) */
-  nw: number;
+  /** 월말 순자산 (공개 기준). 기록이 없는 달은 비어 있다 */
+  nw?: number;
   /** 진행 중인 이번 달 */
   current?: boolean;
 }
@@ -114,8 +126,10 @@ export type Budgets = Record<CategoryId, number>;
 /** 저장되는 가계부 데이터 */
 export interface LedgerData {
   version: 1;
-  /** 한 달이 시작되는 날 (급여일 기준, 1~28) */
+  /** 한 달이 시작되는 날 (1~28) */
   startDay: number;
+  /** start 날 아침에 남아 있던 생활비. 이후 잔액은 여기에 기록을 더해 구한다 */
+  carry?: { start: string; amount: number };
   incomes: Income[];
   fixed: FixedExpense[];
   tx: Transaction[];
@@ -129,6 +143,12 @@ export interface LedgerData {
   stockShare: boolean;
   /** 아내 화면이 서버에서 받은 주식 합계. 종목은 받지 않는다 */
   stockTotal?: number | null;
+}
+
+/** 현재 기간에 한정한 화면용 데이터 */
+export interface PeriodData extends LedgerData {
+  /** 지난달에서 넘어온 돈 */
+  opening: number;
 }
 
 export type Theme = "light" | "dark";

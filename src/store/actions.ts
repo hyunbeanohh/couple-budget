@@ -16,11 +16,12 @@ export function useLedgerActions() {
   const { data, today, update, setPrefs } = useLedger();
   const { showToast, openSheet } = useUi();
 
-  /** 항목 하나를 이전 상태로 되돌리는 실행취소 */
+  /** 체크만 이전 상태로 되돌리는 실행취소. 지난달 기록은 건드리지 않는다 */
   const restoreIncome = useCallback(
     (prev: Income) => () =>
       update((d) => {
-        d.incomes = d.incomes.map((i) => (i.id === prev.id ? prev : i));
+        const i = d.incomes.find((x) => x.id === prev.id);
+        if (i) Object.assign(i, { received: prev.received, recvDate: prev.recvDate ?? null });
       }),
     [update],
   );
@@ -28,7 +29,8 @@ export function useLedgerActions() {
   const restoreFixed = useCallback(
     (prev: FixedExpense) => () =>
       update((d) => {
-        d.fixed = d.fixed.map((f) => (f.id === prev.id ? prev : f));
+        const f = d.fixed.find((x) => x.id === prev.id);
+        if (f) Object.assign(f, { paid: prev.paid, actual: prev.actual ?? null, paidBy: prev.paidBy ?? null, paidOn: prev.paidOn ?? null });
       }),
     [update],
   );

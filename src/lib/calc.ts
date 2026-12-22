@@ -1,11 +1,13 @@
-import type { CategoryId, LedgerData, MonthSummary, Person, Transaction } from "./types";
-import { periodDays, type Period } from "./period";
+import type { CategoryId, LedgerData, MonthSummary, PastCheck, PeriodData, Person, Transaction } from "./types";
+import { getPeriod, periodDays, type Period } from "./period";
 import { md, toIso } from "./format";
 
 const sum = <T>(list: T[], pick: (item: T) => number) =>
   list.reduce((total, item) => total + pick(item), 0);
 
 export interface MonthTotals {
+  /** 지난달에서 넘어온 돈 */
+  opening: number;
   /** 이번 기간 수입 계획 (급여 + 공동 수입) */
   plan: number;
   /** 입금 체크된 수입 */
@@ -22,10 +24,11 @@ export interface MonthTotals {
 
 /**
  * 남은 돈 계산 (docs/기획서.md 4장)
+ * - 지난달에서 넘어온 돈은 잔액에만 더하고 이번 달 수입으로는 세지 않는다.
  * - 개인(나만 보기) 지출은 용돈에서 이미 빠졌으므로 공동 계산에 넣지 않는다.
  * - 금액 변동 항목은 체크할 때 입력한 실제 금액을 쓴다.
  */
-export function monthTotals(data: LedgerData): MonthTotals {
+export function monthTotals(data: PeriodData): MonthTotals {
   const salaryPlan = sum(data.incomes, (i) => i.amount);
   const salaryReceived = sum(
     data.incomes.filter((i) => i.received),
@@ -49,14 +52,16 @@ export function monthTotals(data: LedgerData): MonthTotals {
   );
   const plan = salaryPlan + sharedIncome;
   const received = salaryReceived + sharedIncome;
+  const { opening } = data;
   return {
+    opening,
     plan,
     received,
     fixedPaid,
     fixedUnpaid,
     sharedVar,
-    planLeft: plan - fixedPaid - sharedVar,
-    nowLeft: received - fixedPaid - sharedVar,
+    planLeft: opening + plan - fixedPaid - sharedVar,
+    nowLeft: opening + received - fixedPaid - sharedVar,
   };
 }
 
@@ -115,7 +120,7 @@ export function netWorth(data: LedgerData, viewer: Person): NetWorth {
 }
 
 /** 지난 달 기록 + 진행 중인 이번 달 */
-export function monthlySeries(data: LedgerData, period: Period, viewer: Person): MonthSummary[] {
+export function monthlySeries(data: PeriodData, period: Period, viewer: Person): MonthSummary[] {
   const totals = monthTotals(data);
   return [
     ...data.history,
@@ -135,23 +140,101 @@ export function savingRate(m: MonthSummary): number {
 }
 
 /**
- * 저장본은 그대로 두고 현재 급여 주기에 해당하는 거래와 체크만 보여 준다.
+ * 이번 기간이 아닌 체크를 past로 옮긴다. 저장하기 전과 화면에 보여 주기 전에 똑같이 적용한다.
+ * 시작일을 바꿔 지난 체크가 다시 이번 기간에 들어오면 되살린다.
  * 기존 v1 데이터에는 연도가 없는 M/D가 있어 이 기간에 실제로 지난 날짜만 인정한다.
- * 새 체크는 YYYY-MM-DD를 저장하므로 다음 해에 같은 체크가 되살아나지 않는다.
  */
-export function ledgerForPeriod(data: LedgerData, period: Period, today: Date): LedgerData {
+export function settleChecks(data: LedgerData, period: Period, today: Date): Pick<LedgerData, "incomes" | "fixed"> {
   const start = toIso(period.start);
   const end = toIso(period.end);
-  const legacyDates = new Set(periodDays(period).filter(day => day <= today).map(md));
-  const inPeriod = (date?: string | null) =>
-    !!date && (date.includes("/") ? legacyDates.has(date) : date >= start && date <= end);
+  const legacyDates = new Map(periodDays(period).filter((day) => day <= today).map((day) => [md(day), toIso(day)]));
+
+  const roll = (checked: boolean, date: string | null | undefined, amount: number, past: PastCheck[] = [], by?: Person | null) => {
+    const iso = checked && date ? (date.includes("/") ? legacyDates.get(date) : date) : undefined;
+    if (iso && iso === date && iso >= start && iso <= end) return null;
+    const list = iso ? [...past, { date: iso, amount, ...(by ? { by } : {}) }] : past;
+    const index = list.findLastIndex((c) => c.date >= start && c.date <= end);
+    if (!checked && index < 0) return null;
+    return { now: list[index] as PastCheck | undefined, past: list.filter((_, i) => i !== index) };
+  };
 
   return {
-    ...data,
-    tx: data.tx.filter(t => inPeriod(t.date)),
-    incomes: data.incomes.map(i => i.received && !inPeriod(i.recvDate)
-      ? { ...i, received: false, recvDate: null } : i),
-    fixed: data.fixed.map(f => f.paid && !inPeriod(f.paidOn)
-      ? { ...f, paid: false, paidOn: null, paidBy: null, actual: null } : f),
+    incomes: data.incomes.map((i) => {
+      const next = roll(i.received, i.recvDate, i.amount, i.past);
+      return next ? { ...i, received: !!next.now, recvDate: next.now?.date ?? null, past: next.past } : i;
+    }),
+    fixed: data.fixed.map((f) => {
+      const next = roll(f.paid, f.paidOn, f.actual ?? f.amount, f.past, f.paidBy);
+      if (!next) return f;
+      const { now, past } = next;
+      return {
+        ...f,
+        paid: !!now,
+        paidOn: now?.date ?? null,
+        paidBy: now?.by ?? null,
+        actual: now && now.amount !== f.amount ? now.amount : null,
+        past,
+      };
+    }),
   };
+}
+
+/** 공동 수입·지출을 날짜로 모은다. 체크한 급여와 고정지출은 체크한 날로 센다. */
+function sharedFlows(data: LedgerData) {
+  const flows = data.tx
+    .filter((t) => t.vis === "shared")
+    .map((t) => ({ date: t.date, inc: t.type === "income" ? t.amount : 0, exp: t.type === "expense" ? t.amount : 0 }));
+  for (const i of data.incomes) {
+    for (const c of i.past ?? []) flows.push({ date: c.date, inc: c.amount, exp: 0 });
+    if (i.received && i.recvDate) flows.push({ date: i.recvDate, inc: i.amount, exp: 0 });
+  }
+  for (const f of data.fixed) {
+    for (const c of f.past ?? []) flows.push({ date: c.date, inc: 0, exp: c.amount });
+    if (f.paid && f.paidOn) flows.push({ date: f.paidOn, inc: 0, exp: f.actual ?? f.amount });
+  }
+  return flows;
+}
+
+/** 통계에 보여 줄 지난달 수 */
+const PAST_MONTHS = 5;
+
+/**
+ * 저장본은 그대로 두고 이번 기간의 거래와 체크만 보여 준다.
+ * 넘어온 돈과 지난달 요약은 저장하지 않고 기록에서 매번 구한다. 다른 기기의 기록이 늦게 올라와도 맞는다.
+ */
+export function ledgerForPeriod(data: LedgerData, period: Period, today: Date): PeriodData {
+  const start = toIso(period.start);
+  const end = toIso(period.end);
+  const settled = { ...data, ...settleChecks(data, period, today) };
+  const flows = sharedFlows(settled);
+  const between = (from: string, to: string) => {
+    const list = flows.filter((f) => f.date >= from && f.date <= to);
+    return { inc: sum(list, (f) => f.inc), exp: sum(list, (f) => f.exp) };
+  };
+
+  const first = flows.reduce((min, f) => (f.date < min ? f.date : min), start);
+  const months: MonthSummary[] = [];
+  for (let p = period; months.length < PAST_MONTHS; ) {
+    p = getPeriod(new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate() - 1), data.startDay);
+    if (toIso(p.end) < first) break;
+    months.unshift({ label: p.label, ...between(toIso(p.start), toIso(p.end)) });
+  }
+
+  const view: PeriodData = {
+    ...settled,
+    tx: data.tx.filter((t) => t.date >= start && t.date <= end),
+    fixed: settled.fixed.filter((f) => !f.endsOn || f.endsOn >= start),
+    history: [...data.history.filter((h) => !months.some((m) => m.label === h.label)), ...months].slice(-PAST_MONTHS),
+    opening: 0,
+  };
+  // 전체 기록으로 구한 잔액에서 이번 기간에 보이는 몫을 빼면 넘어온 돈이다
+  const total = between(data.carry?.start ?? "", end);
+  view.opening = (data.carry?.amount ?? 0) + total.inc - total.exp - monthTotals(view).nowLeft;
+  return view;
+}
+
+/** 지금 실제로 남은 돈이 amount가 되도록 시작 금액을 거꾸로 구한다 */
+export function carryFor(amount: number, data: LedgerData, period: Period, today: Date): LedgerData["carry"] {
+  const view = ledgerForPeriod(data, period, today);
+  return { start: toIso(period.start), amount: amount - (monthTotals(view).nowLeft - view.opening) };
 }
