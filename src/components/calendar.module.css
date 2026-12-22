@@ -55,13 +55,15 @@
 }
 
 .day { margin-top: 20px; padding: 8px 0; scroll-margin-block: 98px; }
-.dayHeader, .row {
+.dayHeader, .summary, .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.dayHeader { padding-bottom: 10px; flex-wrap: wrap; }
+.dayHeader { padding-bottom: 10px; }
+.summary { flex: 1; min-width: 0; }
+.dayHeader h2, .dayHeader b { white-space: nowrap; }
 .dayHeader h2 { font-size: 17px; line-height: 1.25; }
 .dayHeader p { font-size: 11px; color: var(--sub); margin-top: 3px; }
 .dayHeader b { display: block; font-size: 19px; letter-spacing: -.03em; text-align: right; }
@@ -87,10 +89,24 @@
 .description { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .description small { display: block; color: var(--sub); font-size: 11px; }
 .scheduled { color: var(--brand-weak-fg); font-size: 13px; min-height: 44px; }
-.day .add { margin-top: 6px; min-height: 44px; font-size: 14px; scroll-margin-block: 100px; }
+.add {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-weak-fg);
+  scroll-margin-block: 100px;
+}
+.add:active { background: var(--line); }
+.add svg { width: 20px; height: 20px; }
 
 @media (max-width: 360px) {
   .calendar :global(.cal) { gap: 2px; }
   .calendar :global(.cell .e) { font-size: 9px; }
   .calendar :global(.cell .d) { font-size: 11px; }
+  .dayHeader h2 { font-size: 15px; }
+  .dayHeader b { font-size: 16px; }
 }

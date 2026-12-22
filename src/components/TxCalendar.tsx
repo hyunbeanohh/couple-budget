@@ -7,6 +7,7 @@ import { dueDateInPeriod, periodDays } from "@/lib/period";
 import type { Transaction, Visibility } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
+import { Icon } from "./Icon";
 import styles from "./calendar.module.css";
 
 const mobileQuery = "(max-width: 799px)";
@@ -123,15 +124,21 @@ function SelectedDay({ id, date, filter, list, spent, earned, scheduled, onDetai
 
   return (
     <section id={id} className={styles.day} aria-label={`${label} 거래 요약`}>
-      <div className={styles.dayHeader} aria-live="polite" aria-atomic="true">
-        <div>
-          <h2>{label}</h2>
-          <p>선택한 날짜 · 지출 {expenses}건{incomes > 0 && ` · 수입 ${incomes}건`}</p>
+      <div className={styles.dayHeader}>
+        <div className={styles.summary} aria-live="polite" aria-atomic="true">
+          <div>
+            <h2>{label}</h2>
+            <p>선택한 날짜 · 지출 {expenses}건{incomes > 0 && ` · 수입 ${incomes}건`}</p>
+          </div>
+          <div className="num">
+            {incomes > 0 && <b className={styles.income}>+{money(earned)}</b>}
+            {(expenses > 0 || !incomes) && <b>{money(spent)}</b>}
+          </div>
         </div>
-        <div className="num">
-          {incomes > 0 && <b className={styles.income}>+{money(earned)}</b>}
-          {(expenses > 0 || !incomes) && <b>{money(spent)}</b>}
-        </div>
+        <button type="button" className={styles.add} aria-label={`${label} 지출 추가`} aria-haspopup="dialog"
+          onClick={() => openSheet({ kind: "tx", date, type: "expense", vis: filter })}>
+          <Icon name="plus" />
+        </button>
       </div>
       {list.map(tx => {
         const category = getCategory(tx.cat);
@@ -155,10 +162,6 @@ function SelectedDay({ id, date, filter, list, spent, earned, scheduled, onDetai
       {scheduled && <button type="button" className={styles.scheduled} aria-haspopup="dialog" onClick={onDetails}>
         이 날의 급여·납부 일정 보기 ›
       </button>}
-      <button type="button" className={`btn block ${styles.add}`} aria-haspopup="dialog"
-        onClick={() => openSheet({ kind: "tx", date, type: "expense", vis: filter })}>
-        ＋ 이 날 지출 추가
-      </button>
     </section>
   );
 }
