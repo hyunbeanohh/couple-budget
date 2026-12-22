@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
-import { toIso, won } from "@/lib/format";
+import { dayLabel, fromIso, md, toIso, won } from "@/lib/format";
 import type { CategoryId, Transaction, TxType, Visibility } from "@/lib/types";
 import { useLedgerActions } from "@/store/actions";
 import { useLedger } from "@/store/ledger";
@@ -14,9 +14,9 @@ import styles from "./entry.module.css";
 const QUICK_AMOUNTS = [10_000, 50_000, 100_000];
 
 /** 지출·수입 빠른 입력 */
-export function TxSheet({ item, initial }: { item?: Transaction; initial: { date?: string; type?: TxType; vis?: Visibility } }) {
+export function TxSheet({ item, initial }: { item?: Transaction; initial: { date?: string; type?: TxType; vis?: Visibility; returnTo?: unknown } }) {
   const { cloud, prefs, today, period, update } = useLedger();
-  const { closeSheet, showToast } = useUi();
+  const { closeSheet, setPickedDate, showToast } = useUi();
   const { addTransaction, removeTransaction } = useLedgerActions();
 
   const [type, setType] = useState<TxType>(item?.type ?? initial.type ?? "expense");
@@ -64,8 +64,10 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
       return;
     }
     const id = addTransaction(fields);
+    // 다음 입력이 지난 날짜로 들어가지 않게 달력 선택을 오늘로 돌린다
+    if (!initial.returnTo) setPickedDate(null);
     closeSheet();
-    showToast(`${type === "income" ? "수입" : "지출"} ${won(amount, prefs.hide)} 저장`, () =>
+    showToast(`${date === toIso(today) ? "" : `${md(fromIso(date))} `}${type === "income" ? "수입" : "지출"} ${won(amount, prefs.hide)} 저장`, () =>
       removeTransaction(id),
     );
   };
@@ -82,6 +84,12 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
     <Sheet key="entry" title={item ? "거래 수정" : "빠른 입력"} onClose={closeSheet} className={styles.entry}>
       <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); save(); }}>
         <div className={styles.scrollArea}>
+          <div className={styles.date}>
+            <strong>{date ? dayLabel(fromIso(date)) : "날짜를 선택해 주세요"}</strong>
+            {!item && (date === toIso(today)
+              ? <span>오늘</span>
+              : <button type="button" onClick={() => setDate(toIso(today))}>오늘로 바꾸기</button>)}
+          </div>
           <div className={styles.amountHeader}>
             <label htmlFor="tx-amount">금액</label>
             <div className={`seg ${styles.typePicker}`} role="group" aria-label="거래 종류">
@@ -133,7 +141,7 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
           <details ref={details} className={styles.details}>
             <summary>
               <span>
-                <strong>{date || "날짜 선택"}</strong>
+                <strong>날짜·메모</strong>
                 <small>{memo.trim() || "메모 추가"}</small>
               </span>
               <span className={styles.disclosure}>상세</span>

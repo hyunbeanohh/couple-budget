@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { WHO } from "@/lib/constants";
-import { md } from "@/lib/format";
+import { dayLabel, fromIso, md, toIso } from "@/lib/format";
 import type { Person } from "@/lib/types";
 import { useLedgerActions } from "@/store/actions";
 import { useLedger } from "@/store/ledger";
@@ -31,12 +31,14 @@ const VIEWERS: Person[] = ["me", "wife"];
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { cloud, ready, prefs, period, data, theme, setPrefs, toggleTheme } = useLedger();
-  const { openSheet, txFilter } = useUi();
+  const { openSheet, pickedDate, txFilter } = useUi();
   const { switchViewer } = useLedgerActions();
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const openInput = () => openSheet({
+  const picked = pickedDate && pickedDate >= toIso(period.start) && pickedDate <= toIso(period.end) ? pickedDate : undefined;
+  const openInput = (date?: string) => openSheet({
     kind: "tx",
+    date,
     vis: pathname === "/transactions" && txFilter !== "all" ? txFilter : undefined,
   });
 
@@ -68,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <button type="button" className="btn block addbtn" onClick={openInput}>
+        <button type="button" className="btn block addbtn" onClick={() => openInput()}>
           + 지출·수입 입력
         </button>
         <div className="foot">
@@ -139,7 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <GlassTabBar items={NAV} activeHref={pathname} />
-      <button type="button" className="fab" aria-label="지출·수입 입력" onClick={openInput}>
+      <button type="button" className="fab" aria-label={`${picked ? `${dayLabel(fromIso(picked))} ` : ""}지출·수입 입력`} onClick={() => openInput(picked)}>
         <Icon name="plus" />
       </button>
 

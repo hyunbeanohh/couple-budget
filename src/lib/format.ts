@@ -1,3 +1,5 @@
+import { WEEKDAYS } from "./constants";
+
 /** 금액을 "1,234원"으로. hide가 켜져 있으면 가린다. */
 export function won(n: number, hide = false): string {
   if (hide) return "•••••원";
@@ -29,6 +31,11 @@ export function formatMoneyInput(n: number): string {
 /** M/D */
 export function md(d: Date): string {
   return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+/** 12월 20일 (일) */
+export function dayLabel(d: Date): string {
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`;
 }
 
 /** YYYY-MM-DD */

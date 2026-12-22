@@ -1,13 +1,12 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useSyncExternalStore } from "react";
 import { getCategory, WEEKDAYS } from "@/lib/constants";
-import { fromIso, md, toIso, won } from "@/lib/format";
+import { dayLabel, fromIso, md, toIso, won } from "@/lib/format";
 import { dueDateInPeriod, periodDays } from "@/lib/period";
 import type { Transaction, Visibility } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
-import { Icon } from "./Icon";
 import styles from "./calendar.module.css";
 
 const mobileQuery = "(max-width: 799px)";
@@ -33,13 +32,14 @@ type CalendarProps = { list: Transaction[]; filter?: Visibility };
 /** 목록과 동일한 공개 범위를 사용한다. 예정 금액은 직접 입력한 거래에 합산하지 않는다. */
 export function TxCalendar({ list, filter }: CalendarProps) {
   const { data, prefs, period, today } = useLedger();
-  const { openSheet } = useUi();
+  const { openSheet, pickedDate: picked, setPickedDate: setPicked } = useUi();
   const mobile = useSyncExternalStore(subscribeMobile, isMobile, serverMobile);
   const detailId = useId();
   const hide = prefs.hide;
   const days = periodDays(period);
   const todayIso = toIso(today);
-  const [picked, setPicked] = useState<string | null>(null);
+  // 달력을 벗어나면 고른 날짜를 잊는다. 다른 화면의 + 버튼은 오늘로 연다
+  useEffect(() => () => setPicked(null), [setPicked]);
   const selected = picked && picked >= toIso(period.start) && picked <= toIso(period.end)
     ? picked : todayIso;
   const incomeByDay: Record<string, number> = {};
@@ -102,7 +102,7 @@ export function TxCalendar({ list, filter }: CalendarProps) {
         <span><i className={`dot ${styles.bill}`} /> 고정지출 납부일</span>
         {mobile && <span><i className={styles.today} /> 오늘</span>}
       </div>
-      {mobile && <SelectedDay id={detailId} date={selected} filter={filter}
+      {mobile && <SelectedDay id={detailId} date={selected}
         list={list.filter(t => t.date === selected).reverse()}
         spent={spentByDay[selected] ?? 0} earned={incomeByDay[selected] ?? 0}
         scheduled={salaryDays.has(selected) || fixedDays.has(selected)}
@@ -111,34 +111,27 @@ export function TxCalendar({ list, filter }: CalendarProps) {
   );
 }
 
-function SelectedDay({ id, date, filter, list, spent, earned, scheduled, onDetails }: CalendarProps & {
-  id: string; date: string; spent: number; earned: number; scheduled: boolean; onDetails: () => void;
+function SelectedDay({ id, date, list, spent, earned, scheduled, onDetails }: {
+  list: Transaction[]; id: string; date: string; spent: number; earned: number; scheduled: boolean; onDetails: () => void;
 }) {
   const { openSheet } = useUi();
   const { prefs } = useLedger();
-  const day = fromIso(date);
-  const label = `${day.getMonth() + 1}월 ${day.getDate()}일 (${WEEKDAYS[day.getDay()]})`;
+  const label = dayLabel(fromIso(date));
   const expenses = list.filter(t => t.type === "expense").length;
   const incomes = list.length - expenses;
   const money = (n: number) => won(n, prefs.hide);
 
   return (
     <section id={id} className={styles.day} aria-label={`${label} 거래 요약`}>
-      <div className={styles.dayHeader}>
-        <div className={styles.summary} aria-live="polite" aria-atomic="true">
-          <div>
-            <h2>{label}</h2>
-            <p>선택한 날짜 · 지출 {expenses}건{incomes > 0 && ` · 수입 ${incomes}건`}</p>
-          </div>
-          <div className="num">
-            {incomes > 0 && <b className={styles.income}>+{money(earned)}</b>}
-            {(expenses > 0 || !incomes) && <b>{money(spent)}</b>}
-          </div>
+      <div className={styles.dayHeader} aria-live="polite" aria-atomic="true">
+        <div>
+          <h2>{label}</h2>
+          <p>선택한 날짜 · 지출 {expenses}건{incomes > 0 && ` · 수입 ${incomes}건`}</p>
         </div>
-        <button type="button" className={styles.add} aria-label={`${label} 지출 추가`} aria-haspopup="dialog"
-          onClick={() => openSheet({ kind: "tx", date, type: "expense", vis: filter })}>
-          <Icon name="plus" />
-        </button>
+        <div className="num">
+          {incomes > 0 && <b className={styles.income}>+{money(earned)}</b>}
+          {(expenses > 0 || !incomes) && <b>{money(spent)}</b>}
+        </div>
       </div>
       {list.map(tx => {
         const category = getCategory(tx.cat);

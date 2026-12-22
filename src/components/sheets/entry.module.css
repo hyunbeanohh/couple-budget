@@ -42,6 +42,11 @@
   gap: 10px;
 }
 
+.date { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 6px; }
+.date strong { font-size: 17px; }
+.date span { color: var(--sub); font-size: 13px; }
+.date button { min-height: 36px; padding-inline: 6px; color: var(--brand-weak-fg); font-size: 13px; font-weight: 650; }
+
 .amountHeader { margin-bottom: 7px; }
 .amountHeader label, .group legend { font-size: 14px; font-weight: 700; }
 .typePicker button { min-height: 36px; min-width: 52px; }

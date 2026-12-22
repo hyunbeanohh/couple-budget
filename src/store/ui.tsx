@@ -35,6 +35,9 @@ export interface ToastState {
 interface UiContextValue {
   txFilter: TxFilter;
   setTxFilter: (filter: TxFilter) => void;
+  /** 달력에서 고른 날짜 (YYYY-MM-DD). 하단 + 버튼이 이 날짜로 입력 창을 연다 */
+  pickedDate: string | null;
+  setPickedDate: (date: string | null) => void;
   sheet: SheetState | null;
   openSheet: (sheet: SheetState) => void;
   closeSheet: () => void;
@@ -50,6 +53,7 @@ const TOAST_MS = 5000;
 
 export function UiProvider({ children }: { children: ReactNode }) {
   const [txFilter, setTxFilter] = useState<TxFilter>("all");
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,8 +82,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ txFilter, setTxFilter, sheet, openSheet, closeSheet, toast, showToast, hideToast }),
-    [txFilter, sheet, openSheet, closeSheet, toast, showToast, hideToast],
+    () => ({ txFilter, setTxFilter, pickedDate, setPickedDate, sheet, openSheet, closeSheet, toast, showToast, hideToast }),
+    [txFilter, pickedDate, sheet, openSheet, closeSheet, toast, showToast, hideToast],
   );
 
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
