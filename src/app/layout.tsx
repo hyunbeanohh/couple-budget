@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { OfflineSupport } from "@/components/OfflineSupport";
 import { Providers } from "@/components/Providers";
 import { INSTALL_INIT_SCRIPT } from "@/lib/install";
 import { THEME_INIT_SCRIPT } from "@/lib/storage";
@@ -45,6 +46,7 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>{children}</Providers>
+        <OfflineSupport />
       </body>
     </html>
   );
