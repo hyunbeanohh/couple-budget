@@ -332,6 +332,7 @@ const DB_MESSAGES: Record<string, string> = {
   BAD_CODE: "초대 코드가 틀렸거나 만료됐어요.",
   HOUSEHOLD_FULL: "이미 두 사람이 연결된 가계부예요.",
   ALREADY_MEMBER: "이미 가계부에 연결된 계정이에요. 새로고침해 주세요.",
+  NOT_PAIRED: "이미 연결이 끊겼어요. 새로고침해 주세요.",
 };
 
 export function errorMessage(e: unknown): string {

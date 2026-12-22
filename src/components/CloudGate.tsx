@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { errorMessage, finishKakaoSignIn, getSession, isKakaoReturn, signOut, subscribeSession, type Session } from "@/lib/supabase";
-import { CloudLedger, loadMembership, type Membership } from "@/store/cloudLedger";
+import { CloudLedger, dropCache, loadMembership, type Membership } from "@/store/cloudLedger";
 import { LedgerProvider } from "@/store/ledger";
 import { HouseholdSetup } from "./HouseholdSetup";
 import { LoginScreen } from "./LoginScreen";
@@ -37,13 +37,20 @@ export function CloudGate({ children }: { children: ReactNode }) {
 function Household({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {
   // undefined: 확인 중, null: 연결된 가구 없음
   const [member, setMember] = useState<Membership | null | undefined>();
+  const [disconnected, setDisconnected] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
     loadMembership(userId).then(
-      (m) => { if (alive) { setError(""); setMember(m); } },
+      (m) => {
+        if (!alive) return;
+        setError("");
+        // 가구가 없는데 사본이 남아 있으면 배우자와 연결이 끊긴 것이다
+        if (!m) setDisconnected(dropCache(userId));
+        setMember(m);
+      },
       (e: unknown) => { if (alive) setError(errorMessage(e)); },
     );
     return () => { alive = false; };
@@ -54,8 +61,8 @@ function Household({ userId, email, children }: { userId: string; email: string;
     setAttempt((n) => n + 1);
   }, []);
 
-  if (member) return <CloudLedgerView key={member.householdId} userId={userId} email={email} member={member} onMemberChange={reload}>{children}</CloudLedgerView>;
-  if (member === null) return <HouseholdSetup userId={userId} email={email} onDone={reload} />;
+  if (member) return <CloudLedgerView key={`${member.householdId}-${member.role}`} userId={userId} email={email} member={member} onMemberChange={reload}>{children}</CloudLedgerView>;
+  if (member === null) return <HouseholdSetup userId={userId} email={email} disconnected={disconnected} onDone={reload} />;
   if (!error) return loading;
   return (
     <main className={styles.page}>
@@ -93,11 +100,13 @@ function CloudLedgerView({ userId, email, member, onMemberChange, children }: {
       data: state.data,
       role: state.member.role,
       paired: state.member.paired,
+      first: state.member.first,
       status: state.status,
       pending: state.pending,
       rejected: state.rejected,
       update: ledger.update,
       dismissRejected: ledger.dismissRejected,
+      refresh: ledger.sync,
       leave: () => { ledger.forget(); void signOut(); },
     }}>{children}</LedgerProvider>
   );

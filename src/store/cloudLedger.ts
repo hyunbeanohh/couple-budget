@@ -7,6 +7,8 @@ export interface Membership {
   role: Person;
   /** 배우자까지 연결됐는지 */
   paired: boolean;
+  /** 먼저 들어온 쪽인지 */
+  first: boolean;
 }
 
 interface Cache {
@@ -52,12 +54,21 @@ export function seedCache(userId: string, member: Membership, data: LedgerData) 
   writeCache(userId, { member, base: [], data });
 }
 
+/** 이 기기에 남은 가계부 사본을 지우고, 있었는지 알려 준다 */
+export function dropCache(userId: string): boolean {
+  const had = !!readCache(userId);
+  window.localStorage.removeItem(cacheKey(userId));
+  return had;
+}
+
 async function fetchMembership(userId: string): Promise<Membership | null> {
-  const rows = await api<{ household_id: string; user_id: string; role: Person }[]>(
-    "household_members?select=household_id,user_id,role",
+  const rows = await api<{ household_id: string; user_id: string; role: Person; joined_at: string }[]>(
+    "household_members?select=household_id,user_id,role,joined_at",
   );
   const mine = rows.find((r) => r.user_id === userId);
-  return mine ? { householdId: mine.household_id, role: mine.role, paired: rows.length > 1 } : null;
+  if (!mine) return null;
+  const first = rows.every((r) => Date.parse(r.joined_at) >= Date.parse(mine.joined_at));
+  return { householdId: mine.household_id, role: mine.role, paired: rows.length > 1, first };
 }
 
 /** 연결된 가구가 없으면 null. 인터넷이 끊겼으면 마지막으로 받은 정보를 쓴다. */
@@ -185,7 +196,7 @@ export class CloudLedger {
   /** 이 기기에 남은 가계부 사본을 지운다 (로그아웃) */
   forget = () => {
     this.active = false;
-    window.localStorage.removeItem(cacheKey(this.userId));
+    dropCache(this.userId);
   };
 
   /** 저장 → 새로 받기 → 그 사이 바뀐 내용을 다시 얹기 */
@@ -206,7 +217,8 @@ export class CloudLedger {
         const [member, fetched] = await Promise.all([fetchMembership(this.userId), fetchRows()]);
         if (!this.active) return;
         if (!member || member.householdId !== householdId || member.role !== role) {
-          this.forget();
+          // 사본은 다시 확인하면서 지운다 (CloudGate)
+          this.active = false;
           this.onMemberChange();
           return;
         }

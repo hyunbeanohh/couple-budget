@@ -15,6 +15,8 @@ create table public.household_members (
   role text not null check (role in ('me', 'wife')),
   -- 한 사람은 가구 하나에만 속한다
   user_id uuid not null unique references auth.users on delete cascade,
+  -- 연결을 끊으면 나중에 들어온 사람이 나간다
+  joined_at timestamptz not null default now(),
   primary key (household_id, role)
 );
 
@@ -37,6 +39,15 @@ create table public.ledger_items (
   check (vis = 'shared' or owner <> 'joint'),
   -- 종목 상세는 언제나 남편만 본다. 공개할 때는 합계만 setting에 저장한다
   check (kind <> 'stock' or (vis = 'private' and owner = 'me'))
+);
+
+-- 연결이 끊긴 사람의 비공개 기록. 다음에 가계부를 만들거나 들어갈 때 돌려준다. 앱에서는 직접 읽을 수 없다
+create table public.kept_items (
+  user_id uuid not null references auth.users on delete cascade,
+  kind text not null,
+  id text not null,
+  data jsonb not null,
+  primary key (user_id, kind, id)
 );
 
 create function private.my_household() returns uuid
@@ -63,6 +74,7 @@ alter table public.households enable row level security;
 alter table public.household_members enable row level security;
 alter table public.household_invites enable row level security;
 alter table public.ledger_items enable row level security;
+alter table public.kept_items enable row level security;
 
 create policy members_read on public.household_members for select to authenticated
   using (household_id = (select private.my_household()));
@@ -77,7 +89,20 @@ create policy items_access on public.ledger_items for all to authenticated
     and (vis = 'shared' or owner = (select private.my_role()))
   );
 
--- 가구 만들기, 초대, 참여는 아래 함수로만 할 수 있다
+-- 보관해 둔 비공개 기록을 새 가계부로 옮긴다. 종목은 남편 자리에서만 볼 수 있어 아내 자리면 계속 보관한다
+create function private.restore_kept(p_household uuid, p_role text) returns void
+language sql security definer set search_path = '' as $$
+  with moved as (
+    delete from public.kept_items
+      where user_id = (select auth.uid()) and (kind <> 'stock' or p_role = 'me')
+      returning kind, id, data
+  )
+  insert into public.ledger_items (household_id, kind, id, owner, vis, data)
+    select p_household, kind, id, p_role, 'private', data from moved
+    on conflict do nothing
+$$;
+
+-- 가구 만들기, 초대, 참여, 연결 끊기는 아래 함수로만 할 수 있다
 create function public.create_household(p_role text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -88,6 +113,7 @@ begin
   if private.my_household() is not null then raise exception 'ALREADY_MEMBER'; end if;
   insert into public.households default values returning id into v_household;
   insert into public.household_members (household_id, role, user_id) values (v_household, p_role, auth.uid());
+  perform private.restore_kept(v_household, p_role);
   return v_household;
 end $$;
 
@@ -125,7 +151,37 @@ begin
     limit 1;
   if v_role is null then raise exception 'HOUSEHOLD_FULL'; end if;
   insert into public.household_members (household_id, role, user_id) values (v_household, v_role, auth.uid());
+  perform private.restore_kept(v_household, v_role);
   return v_household;
+end $$;
+
+-- 배우자 연결 끊기. 누가 부르든 나중에 들어온 사람이 나가므로 먼저 만든 사람은 가계부를 잃지 않는다
+create function public.disconnect_partner() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_household uuid := private.my_household();
+  v_user uuid;
+  v_role text;
+begin
+  perform 1 from public.households where id = v_household for update;
+  if (select count(*) from public.household_members where household_id = v_household) < 2 then
+    raise exception 'NOT_PAIRED';
+  end if;
+  select user_id, role into v_user, v_role from public.household_members
+    where household_id = v_household order by joined_at desc, role desc limit 1;
+  -- 비공개 기록은 다음 사람이 같은 자리에 들어와도 볼 수 없게 본인 보관함으로 옮긴다
+  with moved as (
+    delete from public.ledger_items
+      where household_id = v_household and owner = v_role and vis = 'private'
+      returning kind, id, data
+  )
+  insert into public.kept_items (user_id, kind, id, data)
+    select v_user, kind, id, data from moved where kind <> 'setting'
+    on conflict (user_id, kind, id) do update set data = excluded.data;
+  if v_role = 'me' then
+    delete from public.ledger_items where household_id = v_household and kind = 'setting' and id = 'stockShare';
+  end if;
+  delete from public.household_members where user_id = v_user;
 end $$;
 
 -- 회원 탈퇴. 혼자 쓰던 가계부는 통째로 지우고, 배우자가 있으면 함께 보는 기록만 남긴다
@@ -155,13 +211,13 @@ begin
 end $$;
 
 -- 로그인하지 않은 사람은 아무것도 못 한다
-revoke all on public.households, public.household_members, public.household_invites, public.ledger_items from anon, authenticated;
+revoke all on public.households, public.household_members, public.household_invites, public.ledger_items, public.kept_items from anon, authenticated;
 grant usage on schema public to authenticated;
 grant select on public.household_members to authenticated;
 grant select, insert, update, delete on public.ledger_items to authenticated;
 
-revoke all on function public.create_household(text), public.create_invite(), public.join_household(text), public.delete_account() from public, anon;
-grant execute on function public.create_household(text), public.create_invite(), public.join_household(text), public.delete_account() to authenticated;
+revoke all on function public.create_household(text), public.create_invite(), public.join_household(text), public.disconnect_partner(), public.delete_account() from public, anon;
+grant execute on function public.create_household(text), public.create_invite(), public.join_household(text), public.disconnect_partner(), public.delete_account() to authenticated;
 
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import styles from "@/components/account.module.css";
-import { DeleteAccount } from "@/components/DeleteAccount";
+import { ConfirmRow, DeleteAccount } from "@/components/ConfirmRow";
 import { WHO } from "@/lib/constants";
 import { api, errorMessage, hasKakao, linkKakao } from "@/lib/supabase";
 import type { CloudContext } from "@/store/ledger";
@@ -39,7 +39,15 @@ export function AccountCard({ cloud }: { cloud: CloudContext }) {
       {kakao ? <b>연결됨</b> : <button type="button" className="btn ghost sm" onClick={() => linkKakao().catch((e: unknown) => setMessage(errorMessage(e)))}>연결하기</button>}</div>}
     <div className="setrow"><span>저장 상태</span><b>{cloud.status === "offline" ? "연결 끊김" : cloud.pending ? "저장 중" : "저장됨"}</b></div>
     {cloud.paired
-      ? <div className="setrow"><span>배우자</span><b>연결됨</b></div>
+      ? <ConfirmRow title={<>배우자<div className="sub">연결됨</div></>} open="연결 끊기" confirm="연결 끊기" disabled={cloud.pending > 0 || cloud.status === "offline"}
+        detail={cloud.first
+          ? "배우자가 이 가계부에서 나가요. 함께 보던 기록은 여기에 남고, 배우자의 ‘나만 보기’ 기록은 배우자만 다시 볼 수 있게 보관해요. 새 초대 코드로 다시 연결할 수 있어요."
+          : "내가 이 가계부에서 나가요. 함께 보던 기록은 배우자에게 남고, 내 ‘나만 보기’ 기록은 보관해 뒀다가 다시 들어오면 돌려드려요."}
+        onConfirm={async () => {
+          await api("rpc/disconnect_partner", { method: "POST", body: {} });
+          setCode("");
+          await cloud.refresh();
+        }} />
       : <div className="setrow"><div>배우자 초대<div className="sub">코드는 24시간 동안 한 번만 쓸 수 있어요.</div></div>
         {code ? <span className={`num ${styles.code}`}>{code}</span> : <button type="button" className="btn sm" onClick={invite}>코드 만들기</button>}</div>}
     {message && <p role="alert" className="note">{message}</p>}

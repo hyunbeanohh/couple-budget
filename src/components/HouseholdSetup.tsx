@@ -6,17 +6,17 @@ import { createEmptyData, prepareImport } from "@/lib/ledgerRows";
 import { api, errorMessage, signOut } from "@/lib/supabase";
 import type { Person } from "@/lib/types";
 import { seedCache } from "@/store/cloudLedger";
-import { DeleteAccount } from "./DeleteAccount";
+import { DeleteAccount } from "./ConfirmRow";
 
 import styles from "./account.module.css";
 
 /** 새 가계부를 만들거나, 배우자가 보낸 초대 코드로 들어간다 */
-export function HouseholdSetup({ userId, email, onDone }: { userId: string; email: string; onDone: () => void }) {
+export function HouseholdSetup({ userId, email, disconnected, onDone }: { userId: string; email: string; disconnected: boolean; onDone: () => void }) {
   const [mode, setMode] = useState<"create" | "join">("create");
   const [role, setRole] = useState<Person>("me");
   const [code, setCode] = useState("");
   const [backup, setBackup] = useState<{ content: unknown } | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(disconnected ? "가계부 연결이 끊겼어요. ‘나만 보기’ 기록은 보관해 뒀다가 새로 만들거나 다시 들어가면 돌려드려요." : "");
   const [busy, setBusy] = useState(false);
   const imported = backup && prepareImport(backup.content, role);
 
@@ -44,7 +44,7 @@ export function HouseholdSetup({ userId, email, onDone }: { userId: string; emai
         await api("rpc/join_household", { method: "POST", body: { p_code: code } });
       } else {
         const householdId = await api<string>("rpc/create_household", { method: "POST", body: { p_role: role } });
-        seedCache(userId, { householdId, role, paired: false }, imported?.data ?? createEmptyData());
+        seedCache(userId, { householdId, role, paired: false, first: true }, imported?.data ?? createEmptyData());
       }
       onDone();
     } catch (error) {

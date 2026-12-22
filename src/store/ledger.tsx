@@ -104,11 +104,15 @@ export interface CloudContext {
   data: LedgerData;
   role: Person;
   paired: boolean;
+  /** 가계부를 먼저 만든 쪽인지. 연결을 끊으면 나중에 들어온 쪽이 나간다 */
+  first: boolean;
   status: "syncing" | "saved" | "offline";
   pending: number;
   rejected: number;
   update: (recipe: (draft: LedgerData) => void) => void;
   dismissRejected: () => void;
+  /** 서버와 바로 맞춘다 */
+  refresh: () => Promise<void>;
   leave: () => void;
 }
 
