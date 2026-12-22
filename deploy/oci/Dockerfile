@@ -9,6 +9,8 @@ COPY src/ ./src/
 # 공개용 값이라 빌드 결과에 들어가도 된다. 비어 있으면 로그인 없는 시연 모드로 빌드된다
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+# 공유 썸네일에 쓰는 접속 주소 (예: https://example.com)
+ARG SITE_URL
 RUN OCI_STANDALONE=1 npm run build
 
 FROM node:24-bookworm-slim AS runtime

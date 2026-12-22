@@ -3,10 +3,20 @@ import { Providers } from "@/components/Providers";
 import { THEME_INIT_SCRIPT } from "@/lib/storage";
 import "./globals.css";
 
+const name = "똔똔 가계부";
+const description = "공동 지출은 함께 보고, 나만의 기록은 나만 보는 부부 가계부";
+// 공유 썸네일은 전체 주소가 필요하다. Vercel은 자동으로 정해지고, 직접 운영하면 SITE_URL을 넣는다
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = process.env.SITE_URL || (vercelHost ? `https://${vercelHost}` : "http://localhost:3000");
+
+// 썸네일 그림은 opengraph-image.jpg를 Next.js가 자동으로 연결한다
 export const metadata: Metadata = {
-  title: "똔똔 가계부",
-  description: "부부가 함께 쓰는 가계부",
-  applicationName: "똔똔 가계부",
+  metadataBase: new URL(siteUrl),
+  title: name,
+  description,
+  applicationName: name,
+  openGraph: { type: "website", locale: "ko_KR", url: "/", siteName: name, title: name, description },
+  twitter: { card: "summary_large_image", title: name, description },
 };
 
 export const viewport: Viewport = {
