@@ -71,7 +71,9 @@ npm run dev
    ```
 
 4. 한 사람이 가입해 가계부를 만들고, 설정에서 만든 초대 코드로 배우자가 들어옵니다. 쓰던 기록은 설정의 전체 백업 파일로 가져올 수 있습니다.
-5. 두 사람이 모두 들어오면 Supabase에서 새 가입(Allow new users to sign up)을 끕니다.
+5. 카카오 로그인을 쓰려면 [카카오 디벨로퍼스](https://developers.kakao.com) 앱에서 카카오 로그인과 OpenID Connect를 켭니다. Supabase에서 New Provider를 눌러 식별자 `custom:kakao`, Issuer `https://kauth.kakao.com`, Scopes `openid`로 등록하고 Allow users without email을 켭니다. Supabase가 보여 주는 Callback URL을 카카오 앱의 Redirect URI에 넣습니다. 기본 Kakao 연동은 비즈 앱에만 허용되는 이메일 동의를 요구하므로 쓰지 않습니다. Client Secret은 Supabase에만 저장합니다.
+   URL Configuration의 Redirect URLs에 앱 주소를 넣고, 이메일 계정에 카카오를 연결할 수 있게 Allow manual linking을 켭니다.
+6. 두 사람이 모두 들어오면 Supabase에서 새 가입(Allow new users to sign up)을 끕니다.
 
 화면 서버는 데이터를 갖지 않으므로 같은 값으로 다른 서버에서 빌드해도 가계부가 그대로 이어집니다. 오라클 서버로 옮기는 방법은 [deploy/oci/README.md](deploy/oci/README.md)에 있습니다.
 

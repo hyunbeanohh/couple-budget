@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { errorMessage, signIn, signUp } from "@/lib/supabase";
+import { errorMessage, signIn, signUp, startKakaoSignIn } from "@/lib/supabase";
+import { KakaoButton } from "./KakaoButton";
 
 import styles from "./account.module.css";
 
-export function LoginScreen() {
+export function LoginScreen({ notice }: { notice: string }) {
   const [joining, setJoining] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [ownMessage, setMessage] = useState<string>();
+  const message = ownMessage ?? notice;
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -35,6 +37,8 @@ export function LoginScreen() {
         <p className={styles.brand}>똔똔 가계부</p>
         <h1>{joining ? "계정 만들기" : "로그인"}</h1>
         <p>부부가 각자 계정으로 들어와 같은 가계부를 써요.</p>
+        <KakaoButton onClick={startKakaoSignIn} />
+        <div className={styles.divider}>또는 이메일로</div>
         <div className="field">
           <label htmlFor="login-email">이메일</label>
           <input id="login-email" className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />

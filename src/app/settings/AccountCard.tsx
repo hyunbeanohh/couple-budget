@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "@/components/account.module.css";
 import { WHO } from "@/lib/constants";
-import { api, errorMessage } from "@/lib/supabase";
+import { api, errorMessage, hasKakao, linkKakao } from "@/lib/supabase";
 import type { CloudContext } from "@/store/ledger";
 
 /** 내 계정, 저장 상태, 배우자 초대 */
@@ -11,6 +11,14 @@ export function AccountCard({ cloud }: { cloud: CloudContext }) {
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
   const [leaving, setLeaving] = useState(false);
+  /** undefined: 확인하지 못함 */
+  const [kakao, setKakao] = useState<boolean>();
+
+  useEffect(() => {
+    let alive = true;
+    hasKakao().then((linked) => { if (alive) setKakao(linked); }, () => {});
+    return () => { alive = false; };
+  }, []);
 
   async function invite() {
     setMessage("");
@@ -26,6 +34,8 @@ export function AccountCard({ cloud }: { cloud: CloudContext }) {
       <button type="button" className="btn ghost sm" onClick={() => (cloud.pending ? setLeaving(true) : cloud.leave())}>로그아웃</button></div>
     {leaving && <div className="setrow"><div>저장하지 못한 변경 {cloud.pending}건이 사라져요.</div>
       <button type="button" className="btn danger sm" onClick={cloud.leave}>그래도 로그아웃</button></div>}
+    {kakao !== undefined && <div className="setrow"><div>카카오 로그인<div className="sub">연결하면 카카오로도 이 가계부에 들어올 수 있어요.</div></div>
+      {kakao ? <b>연결됨</b> : <button type="button" className="btn ghost sm" onClick={() => linkKakao().catch((e: unknown) => setMessage(errorMessage(e)))}>연결하기</button>}</div>}
     <div className="setrow"><span>저장 상태</span><b>{cloud.status === "offline" ? "연결 끊김" : cloud.pending ? "저장 중" : "저장됨"}</b></div>
     {cloud.paired
       ? <div className="setrow"><span>배우자</span><b>연결됨</b></div>

@@ -9,5 +9,11 @@
 .role legend { margin-bottom: 6px; padding: 0; color: var(--sub); font-size: 13px; }
 .file { height: auto; padding-block: 10px; font-size: 13px; }
 
+/* 카카오 디자인 가이드: 배경 #FEE500, 글자 검정 85%, 모서리 12px, 심볼 모양·색 변경 금지 */
+.kakao { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; background: #fee500; color: rgb(0 0 0 / 85%); font-size: 16px; font-weight: 600; }
+.kakao:disabled { opacity: .6; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--sub); font-size: 13px; }
+.divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+
 .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 13px; }
 .code { font-size: 20px; font-weight: 700; letter-spacing: 1px; user-select: all; }

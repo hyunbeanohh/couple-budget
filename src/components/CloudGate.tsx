@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { errorMessage, getSession, signOut, subscribeSession, type Session } from "@/lib/supabase";
+import { errorMessage, finishKakaoSignIn, getSession, isKakaoReturn, signOut, subscribeSession, type Session } from "@/lib/supabase";
 import { CloudLedger, loadMembership, type Membership } from "@/store/cloudLedger";
 import { LedgerProvider } from "@/store/ledger";
 import { HouseholdSetup } from "./HouseholdSetup";
@@ -9,15 +9,29 @@ import { LoginScreen } from "./LoginScreen";
 
 import styles from "./account.module.css";
 
+const noopSubscribe = () => () => {};
+
 const loading = <div className="loading">불러오는 중…</div>;
 
 /** 로그인 → 가구 연결 → 가계부 순서로 보여 준다 */
 export function CloudGate({ children }: { children: ReactNode }) {
   // undefined: 서버 렌더링 중이라 아직 모름
   const session = useSyncExternalStore<Session | null | undefined>(subscribeSession, getSession, () => undefined);
-  if (session === undefined) return loading;
-  if (!session) return <LoginScreen />;
-  return <Household key={session.userId} userId={session.userId} email={session.email}>{children}</Household>;
+  const returning = useSyncExternalStore(noopSubscribe, isKakaoReturn, () => false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (returning) void finishKakaoSignIn().then(setNotice);
+  }, [returning]);
+
+  if (session === undefined || returning) return loading;
+  if (!session) return <LoginScreen notice={notice} />;
+  return (
+    <>
+      {notice && <div className={styles.banner} role="alert">{notice}</div>}
+      <Household key={session.userId} userId={session.userId} email={session.email}>{children}</Household>
+    </>
+  );
 }
 
 function Household({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {

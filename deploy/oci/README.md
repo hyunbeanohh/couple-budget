@@ -6,7 +6,7 @@
 
 1. 아래 안내대로 서버를 준비하고, 프로젝트 루트의 `.env`에 Vercel과 같은 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 넣는다. 이 파일은 저장소에 올리지 않는다.
 2. Compose로 실행하고 SSH 터널로 로그인과 기록을 확인한다.
-3. HTTPS 주소를 연결한다. 휴대폰에서 로그인하려면 HTTPS가 필요하다. 이때만 80, 443번 포트를 연다.
+3. HTTPS 주소를 연결한다. 휴대폰에서 로그인하려면 HTTPS가 필요하다. 이때만 80, 443번 포트를 연다. 카카오 로그인을 쓰면 Supabase의 Redirect URLs에 새 주소를 추가한다.
 4. 두 사람 모두 새 주소에서 확인한 뒤 Vercel 프로젝트를 멈춘다. 새 주소에서는 다시 로그인해야 하고, 옛 주소에서 저장 대기 중인 변경이 없어야 한다.
 
 ## 서버와 주소

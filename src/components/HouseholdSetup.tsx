@@ -94,6 +94,7 @@ export function HouseholdSetup({ userId, email, onDone }: { userId: string; emai
             <input id="setup-code" className="input" required autoComplete="off" autoCapitalize="characters" placeholder="12자리" value={code} onChange={(e) => setCode(e.target.value)} />
           </div>
         )}
+        <p>전에 다른 방법으로 가입했다면 로그아웃한 뒤 그 계정으로 로그인해 주세요. 카카오는 설정에서 연결할 수 있어요.</p>
         {message && <p role="alert" className={styles.message}>{message}</p>}
         <button type="submit" className="btn block" disabled={busy}>{busy ? "연결 중…" : mode === "create" ? "가계부 만들기" : "가계부 들어가기"}</button>
         <button type="button" className="btn ghost block" onClick={() => void signOut()}>{email} 로그아웃</button>
