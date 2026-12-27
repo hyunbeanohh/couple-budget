@@ -25,8 +25,13 @@ interface Props {
   onDone?: () => void;
 }
 
-/** 이보다 빨리 끝나면 움직임 없이 바로 홈을 보여 준다 */
-const QUICK_MS = 400;
+/* 빨리 끝나도 하트가 하나씩 들어가는 모습이 보이도록, 화면이 뜬 뒤 이만큼은 지나야 넣는다 */
+const PINK_MS = 600;
+const SKY_MS = 1100;
+/** 화면이 뜬 지 오래됐어도 두 하트 사이에는 이만큼 간격을 둔다 */
+const GAP_MS = 350;
+/** 마지막 하트가 들어가기 시작해서 홈이 열리기까지 */
+const SETTLE_MS = 380;
 const HINT_MS = 1500;
 const SLOW_MS = 4000;
 const REVEAL_MS = 460;
@@ -46,8 +51,18 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 /** PC 화면에는 그림이 없으므로 기다리게 하지 않는다 */
 const withoutScene = () => window.matchMedia("(min-width: 1024px)").matches;
 
+/** 이어서 보인 로딩 화면이 언제 떴고 언제 사라졌는지 */
+let shown: { since: number; until: number } | null = null;
+
+/** 로딩 화면이 뜬 시각. 서버가 그려 둔 화면이 먼저 보였으면 그때부터 센다 */
+function shownSince(): number {
+  const now = performance.now();
+  if (!shown) return performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? now;
+  return now - shown.until < 100 ? shown.since : now;
+}
+
 /**
- * 가계부를 처음 불러올 때 보이는 하트 저금통.
+ * 앱을 열 때 보이는 하트 저금통.
  * 떠 있기·숨쉬기·깜빡임은 CSS라서 스크립트를 받기 전에도 움직인다.
  */
 export function OpeningScene({ step, error, onReveal, onDone }: Props) {
@@ -57,7 +72,8 @@ export function OpeningScene({ step, error, onReveal, onDone }: Props) {
   const well = useRef<HTMLDivElement>(null);
   const hearts = useRef<(HTMLDivElement | null)[]>([]);
   const dropped = useRef([false, false]);
-  const startedAt = useRef(0);
+  const since = useRef(0);
+  const pinkAt = useRef(0);
   const taps = useRef(0);
   const smileTimer = useRef(0);
   const drag = useRef<{ x: number; y: number; moved: number; onPig: boolean } | null>(null);
@@ -65,15 +81,18 @@ export function OpeningScene({ step, error, onReveal, onDone }: Props) {
 
   const [saved, setSaved] = useState(0);
   const [wait, setWait] = useState<"" | "hint" | "slow">("");
+  const [found, setFound] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [toast, setToast] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
-    startedAt.current = performance.now();
+    since.current = shownSince();
     const hint = window.setTimeout(() => setWait("hint"), HINT_MS);
     const slow = window.setTimeout(() => setWait("slow"), SLOW_MS);
     const motion = spring.current;
     return () => {
+      shown = { since: since.current, until: performance.now() };
       window.clearTimeout(hint);
       window.clearTimeout(slow);
       window.clearTimeout(smileTimer.current);
@@ -118,6 +137,7 @@ export function OpeningScene({ step, error, onReveal, onDone }: Props) {
     const heart = hearts.current[index];
     if (!heart || dropped.current[index]) return;
     dropped.current[index] = true;
+    if (index === 0) pinkAt.current = performance.now();
     if (reducedMotion()) {
       heart.style.opacity = "0";
       return;
@@ -137,12 +157,18 @@ export function OpeningScene({ step, error, onReveal, onDone }: Props) {
   }, [smile, wobble]);
 
   useEffect(() => {
-    if (step === 1) drop(0);
+    if (step !== 1) return;
+    const delay = withoutScene() ? 0 : since.current + PINK_MS - performance.now();
+    const timer = window.setTimeout(() => {
+      drop(0);
+      setFound(true);
+    }, Math.max(0, delay));
+    return () => window.clearTimeout(timer);
   }, [step, drop]);
 
   useEffect(() => {
     if (step !== 2) return;
-    if (performance.now() - startedAt.current < QUICK_MS || withoutScene() || reducedMotion()) {
+    if (withoutScene()) {
       onReveal?.();
       onDone?.();
       return;
@@ -152,6 +178,10 @@ export function OpeningScene({ step, error, onReveal, onDone }: Props) {
     // 투입구에서 구멍이 커지며 뒤에 준비된 홈이 드러난다
     const reveal = () => {
       onReveal?.();
+      if (reducedMotion()) {
+        onDone?.();
+        return;
+      }
       const el = scene.current;
       const box = stage.current?.getBoundingClientRect();
       if (!el || !box) {
@@ -179,16 +209,24 @@ export function OpeningScene({ step, error, onReveal, onDone }: Props) {
       };
       frame = requestAnimationFrame(open);
     };
-    drop(0);
-    drop(1);
-    timers.push(window.setTimeout(reveal, 380));
+    const now = performance.now();
+    const pink = dropped.current[0] ? pinkAt.current : Math.max(now, since.current + PINK_MS);
+    const sky = Math.max(now, since.current + SKY_MS, pink + GAP_MS);
+    timers.push(
+      window.setTimeout(() => drop(0), pink - now),
+      window.setTimeout(() => {
+        drop(1);
+        setClosing(true);
+      }, sky - now),
+      window.setTimeout(reveal, sky - now + SETTLE_MS),
+    );
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
       cancelAnimationFrame(frame);
     };
   }, [step, drop, onReveal, onDone]);
 
-  const playing = step < 2 && !error;
+  const playing = !closing && !error;
 
   /** 누른 자리에서 하트가 생겨 저금통으로 들어간다 */
   const save = (x: number, y: number) => {
@@ -267,10 +305,10 @@ export function OpeningScene({ step, error, onReveal, onDone }: Props) {
   if (toast) return <div key="toast" className={styles.toast} role="status">기다리는 동안 하트 {saved}개를 저금했어요</div>;
 
   const [kind, title, message] = error ? ["error", error.title, error.message]
-    : step === 2 ? ["done", "똔똔, 다 모였어요", ""]
-    : saved ? ["saved", `하트 ${saved}개를 저금했어요`, step ? "기록을 가져오고 있어요" : "가계부를 여는 중이에요"]
+    : closing ? ["done", "똔똔, 다 모였어요", ""]
+    : saved ? ["saved", `하트 ${saved}개를 저금했어요`, found ? "기록을 가져오고 있어요" : "가계부를 여는 중이에요"]
     : wait === "slow" ? ["slow", "조금만 더 기다려 주세요", "연결이 느려서 시간이 걸리고 있어요"]
-    : step === 1 ? ["found", "가계부를 찾았어요", "기록을 가져오고 있어요"]
+    : found ? ["found", "가계부를 찾았어요", "기록을 가져오고 있어요"]
     : ["open", "가계부를 여는 중이에요", wait ? "화면을 톡 누르면 하트를 저금해요" : ""];
 
   return (
