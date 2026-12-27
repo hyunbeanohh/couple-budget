@@ -39,11 +39,11 @@ export function CloudGate({ children }: { children: ReactNode }) {
 
 function Household({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {
   // undefined: 확인 중, null: 연결된 가구 없음
-  // 이 기기에 사본이 있으면 바로 열고, 연결이 그대로인지는 CloudLedger.sync가 뒤에서 확인한다
+  // 이 기기에 사본이 있으면 서버를 기다리지 않고 열고, 연결이 그대로인지는 CloudLedger.sync가 뒤에서 확인한다
   const [member, setMember] = useState<Membership | null | undefined>(() => cachedMembership(userId));
   const [attempt, setAttempt] = useState(member ? 0 : 1);
   // loading: 로딩 화면이 가림, reveal: 홈이 드러나는 중, done: 로딩 화면 없음
-  const [phase, setPhase] = useState<"loading" | "reveal" | "done">(member ? "done" : "loading");
+  const [phase, setPhase] = useState<"loading" | "reveal" | "done">("loading");
   const [loaded, setLoaded] = useState<Loaded>("loading");
   const [sync, setSync] = useState<(() => Promise<void>) | null>(null);
   const [disconnected, setDisconnected] = useState(false);
