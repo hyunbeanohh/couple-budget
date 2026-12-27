@@ -71,6 +71,9 @@ async function fetchMembership(userId: string): Promise<Membership | null> {
   return { householdId: mine.household_id, role: mine.role, paired: rows.length > 1, first };
 }
 
+/** 이 기기에 남은 사본의 가구. 앱을 다시 열 때 서버를 기다리지 않고 바로 보여 주는 데 쓴다. */
+export const cachedMembership = (userId: string): Membership | undefined => readCache(userId)?.member;
+
 /** 연결된 가구가 없으면 null. 인터넷이 끊겼으면 마지막으로 받은 정보를 쓴다. */
 export async function loadMembership(userId: string): Promise<Membership | null> {
   try {

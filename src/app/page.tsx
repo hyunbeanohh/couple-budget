@@ -10,13 +10,16 @@ import { CATEGORIES } from "@/lib/constants";
 import { won } from "@/lib/format";
 import { dueDateInPeriod } from "@/lib/period";
 import { useLedger } from "@/store/ledger";
+import { useOpening } from "@/store/opening";
 import { SettingsEditor, type Editor } from "./settings/SettingsEditor";
 import styles from "./home.module.css";
 
 export default function HomePage() {
   const { data, prefs, period } = useLedger();
   const totals = monthTotals(data);
-  const balance = useAnimatedNumber(totals.nowLeft - totals.fixedUnpaid);
+  // 로딩 화면이 걷힐 때 0원부터 올라간다
+  const opening = useOpening();
+  const balance = useAnimatedNumber(opening ? 0 : totals.nowLeft - totals.fixedUnpaid);
   const [expanded, setExpanded] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const money = (n: number) => won(n, prefs.hide);
