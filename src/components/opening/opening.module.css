@@ -1,0 +1,95 @@
+/* 앱 아이콘과 이어지는 첫 로딩 화면. 그림 안의 자리는 OpeningScene.tsx의 PIG, SLOT과 맞춘다 */
+.scene {
+  --top: #2f7ff5;
+  --bottom: #4f9ffb;
+  --shade: #1b5fd0;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px calc(48px + env(safe-area-inset-bottom));
+  background: linear-gradient(var(--top), var(--bottom));
+  color: #fff;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:global(:root[data-theme="dark"]) .scene {
+  --top: #10264d;
+  --bottom: #1b3f7d;
+  --shade: #0a1a38;
+}
+
+.stage { position: relative; flex: none; width: 300px; height: 290px; }
+.stage img { display: block; width: 100%; height: auto; pointer-events: none; }
+
+.pig { position: absolute; left: 34px; top: 80px; width: 232px; height: 197px; transform-origin: 52% 96%; will-change: transform; }
+.breath { position: absolute; inset: 0; transform-origin: 52% 96%; animation: breath 2s ease-in-out infinite alternate; }
+.breath > img { position: absolute; inset: 0; }
+.breath > .happy { opacity: 0; animation: blink 3.4s 1.2s step-end infinite; }
+.stage[data-smile] .happy { opacity: 1; animation: none; }
+.shadow { position: absolute; left: 62px; top: 252px; width: 182px; height: 24px; border-radius: 50%; background: var(--shade); filter: blur(9px); opacity: 0.6; }
+
+/* 투입구 앞턱 아래로 내려간 하트는 잘라서 저금통 안으로 들어간 것처럼 보인다 */
+.well {
+  position: absolute;
+  left: 0;
+  top: -300px;
+  width: 232px;
+  height: 340px;
+  clip-path: polygon(-60px -200px, 292px -200px, 292px 271px, 232px 285px, 0 339px, -60px 353px);
+  pointer-events: none;
+}
+.heart { position: absolute; left: 0; top: 0; width: 52px; pointer-events: none; }
+.pink, .sky { transform: translate(var(--x), var(--y)) rotate(var(--r)); animation: float 1.7s ease-in-out infinite alternate; }
+.pink { --x: 58px; --y: 200px; --r: -15deg; }
+.sky { --x: 115px; --y: 220px; --r: 11deg; animation-duration: 1.9s; }
+
+.text { min-height: 52px; margin-top: 4px; text-align: center; word-break: keep-all; }
+.rise { animation: rise 0.28s ease-out; }
+.text b { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.text span { font-size: 14px; line-height: 1.5; }
+
+.actions { width: 100%; max-width: 320px; display: grid; gap: 4px; margin-top: 20px; }
+.retry { min-height: 48px; border-radius: 12px; background: #fff; color: #1b64da; font-weight: 700; }
+.retry:disabled { opacity: 0.7; }
+.leave { min-height: 44px; font-size: 14px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(104px + env(safe-area-inset-bottom));
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--toast);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+  animation: rise 0.28s ease-out;
+}
+
+@keyframes float { to { transform: translate(var(--x), calc(var(--y) + 9px)) rotate(calc(var(--r) + 5deg)); } }
+@keyframes breath { from { transform: scale(1.004, 0.994); } to { transform: scale(0.996, 1.006); } }
+@keyframes blink { 0% { opacity: 1; } 4% { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(7px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .breath, .breath > .happy, .pink, .sky, .rise, .toast { animation: none; }
+}
+
+/* PC에서는 그림 없이 글자만 보여 준다 */
+@media (min-width: 1024px) {
+  .scene { background: var(--bg); color: var(--fg); }
+  .stage { display: none; }
+  .text span { color: var(--sub); }
+  .retry { background: var(--brand); color: #fff; }
+}

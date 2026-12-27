@@ -49,3 +49,7 @@
 
 .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 13px; }
 .code { font-size: 20px; font-weight: 700; letter-spacing: 1px; user-select: all; }
+
+/* 저장된 가계부를 먼저 열고 서버를 확인할 때. 금방 끝나면 보이지 않게 늦게 나타난다 */
+.checking { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); z-index: 25; padding: 8px 14px; border-radius: 999px; background: var(--toast); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; translate: -50% 0; animation: checking .25s 1.2s ease-out backwards; }
+@keyframes checking { from { opacity: 0; } }

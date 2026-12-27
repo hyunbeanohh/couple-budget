@@ -145,6 +145,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Icon name="plus" />
       </button>
 
+      {cloud?.status === "syncing" && !cloud.pending && (
+        <div className={styles.checking} role="status">새 기록을 확인하고 있어요</div>
+      )}
       <SheetHost />
       <Toast />
     </div>
