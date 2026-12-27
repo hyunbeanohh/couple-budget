@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import heartPink from "./heart-pink.webp";
 import heartSky from "./heart-sky.webp";
 import pigHappy from "./pig-happy.webp";
@@ -86,13 +86,22 @@ export function OpeningScene({ step, error, onReveal, onDone }: Props) {
   const [toast, setToast] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
-  useEffect(() => {
+  // 앞 화면을 이어받으면 떠 있기와 숨쉬기도 이어서 움직여 하트가 튀지 않게 한다
+  useLayoutEffect(() => {
+    const continued = shown !== null;
     since.current = shownSince();
+    const elapsed = performance.now() - since.current;
+    if (continued && elapsed > 0) {
+      scene.current?.getAnimations({ subtree: true }).forEach((a) => { a.currentTime = elapsed; });
+    }
+    return () => { shown = { since: since.current, until: performance.now() }; };
+  }, []);
+
+  useEffect(() => {
     const hint = window.setTimeout(() => setWait("hint"), HINT_MS);
     const slow = window.setTimeout(() => setWait("slow"), SLOW_MS);
     const motion = spring.current;
     return () => {
-      shown = { since: since.current, until: performance.now() };
       window.clearTimeout(hint);
       window.clearTimeout(slow);
       window.clearTimeout(smileTimer.current);

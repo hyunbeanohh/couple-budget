@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { OfflineSupport } from "@/components/OfflineSupport";
 import { Providers } from "@/components/Providers";
 import { INSTALL_INIT_SCRIPT } from "@/lib/install";
+import { OPENING_INIT_SCRIPT } from "@/lib/opening";
 import { THEME_INIT_SCRIPT } from "@/lib/storage";
 import "./globals.css";
 
@@ -42,7 +43,7 @@ export default function RootLayout({
     // data-theme은 첫 화면 전에 스크립트가 바꾸므로 hydration 경고를 끈다
     <html lang="ko" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + INSTALL_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + OPENING_INIT_SCRIPT + INSTALL_INIT_SCRIPT }} />
       </head>
       <body>
         <Providers>{children}</Providers>
