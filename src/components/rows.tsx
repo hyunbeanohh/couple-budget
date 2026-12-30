@@ -23,8 +23,8 @@ export function DueTag({ date }: { date: Date }) {
   return <span className="dd late">{-n}일 지남</span>;
 }
 
-/** 급여 입금 체크 줄. 금액을 아직 안 넣었으면 체크 대신 입력을 안내한다. */
-export function IncomeRow({ income, onSetup }: { income: Income; onSetup?: () => void }) {
+/** 급여 입금 체크 줄. 금액을 아직 안 넣었으면 체크 대신 입력을 안내한다. compact는 홈에 쓰는 한 줄 모양 */
+export function IncomeRow({ income, onSetup, compact }: { income: Income; onSetup?: () => void; compact?: boolean }) {
   const { data, prefs, period } = useLedger();
   const { toggleIncome } = useLedgerActions();
   const due = dueDateInPeriod(income.day, period, data.startDay);
@@ -56,8 +56,9 @@ export function IncomeRow({ income, onSetup }: { income: Income; onSetup?: () =>
       <span className="grow">
         <span className="nm">
           {income.name} <PersonChip who={income.owner} />
+          {compact && <DueTag date={due} />}
         </span>
-        <span className="sub">
+        {!compact && <span className="sub">
           매월 {income.day}일 ·{" "}
           {income.received ? (
             `입금 완료 ${checkDate(income.recvDate)}`
@@ -66,15 +67,15 @@ export function IncomeRow({ income, onSetup }: { income: Income; onSetup?: () =>
               {md(due)} 예정 <DueTag date={due} />
             </>
           )}
-        </span>
+        </span>}
       </span>
-      <span className="amt num">{won(income.amount, prefs.hide)}</span>
+      <span className="amt num">{compact && "+"}{won(income.amount, prefs.hide)}</span>
     </button>
   );
 }
 
-/** 고정지출 납부 체크 줄 */
-export function FixedRow({ item }: { item: FixedExpense }) {
+/** 고정지출 납부 체크 줄. compact는 홈에 쓰는 한 줄 모양이고 수정은 고정지출 탭에서 한다 */
+export function FixedRow({ item, compact }: { item: FixedExpense; compact?: boolean }) {
   const { data, prefs, period } = useLedger();
   const { toggleFixed } = useLedgerActions();
   const { openSheet } = useUi();
@@ -96,10 +97,12 @@ export function FixedRow({ item }: { item: FixedExpense }) {
       <button type="button" className="grow" onClick={toggle}>
         <span className="nm">
           {item.name} <PersonChip who={item.payer} />
-          {item.varies && <span className="chip vary">금액 변동</span>}
-          {item.endNext && <span className="chip">다음 달부터 삭제</span>}
+          {compact ? <DueTag date={due} /> : <>
+            {item.varies && <span className="chip vary">금액 변동</span>}
+            {item.endNext && <span className="chip">다음 달부터 삭제</span>}
+          </>}
         </span>
-        <span className="sub">
+        {!compact && <span className="sub">
           {item.paid ? (
             `${WHO[item.paidBy ?? "me"]}가 체크 · ${checkDate(item.paidOn)}`
           ) : (
@@ -107,7 +110,7 @@ export function FixedRow({ item }: { item: FixedExpense }) {
               매월 {item.day}일 · {md(due)} <DueTag date={due} />
             </>
           )}
-        </span>
+        </span>}
       </button>
       <div className="amt num">
         {won(paidAmount, prefs.hide)}
@@ -115,14 +118,14 @@ export function FixedRow({ item }: { item: FixedExpense }) {
           <div className="sub">예상 {won(item.amount, prefs.hide)}</div>
         )}
       </div>
-      <button
+      {!compact && <button
         type="button"
         className="menu"
         aria-label={`${item.name} 수정`}
         onClick={() => openSheet({ kind: "fixed", id: item.id })}
       >
         <Icon name="dots" size={18} />
-      </button>
+      </button>}
     </div>
   );
 }

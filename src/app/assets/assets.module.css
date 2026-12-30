@@ -1,3 +1,5 @@
+.goal { display: grid; gap: 4px; }
+.goal :global(.bar) { display: block; margin: 0; }
 .group .mobileHeading { display: none; }
 @media (max-width: 1023px) {
   .group { min-width: 0; padding-block: 3px; align-self: start; }

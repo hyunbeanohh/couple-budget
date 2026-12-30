@@ -6,7 +6,9 @@ import { PersonChip, PrivateChip, Switch } from "@/components/ui";
 import { monthlySeries, netWorth, stockTotals } from "@/lib/calc";
 import { ASSET_GROUPS } from "@/lib/constants";
 import { pct, won } from "@/lib/format";
+import type { Goal } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
+import { SettingsEditor } from "../settings/SettingsEditor";
 import { AssetEditor, StockEditor } from "./editors";
 
 import styles from "./assets.module.css";
@@ -37,6 +39,7 @@ export default function AssetsPage() {
 function Portfolio() {
   const { data, period, prefs: { viewer, hide }, update } = useLedger();
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [goal, setGoal] = useState<Goal | null>(null);
   const close = () => setEditor(null);
   const money = (n: number) => won(n, hide);
   const worth = netWorth(data, viewer);
@@ -52,6 +55,17 @@ function Portfolio() {
       {worth.mine !== worth.shared && <div className="sub num">내 비공개 항목 포함 {money(worth.mine)}</div>}
       <NetWorthLine data={monthlySeries(data, period, viewer)} hide={hide} />
     </section>
+    {data.goals.length > 0 && <section className="card span2">
+      <h3>공동 목표</h3>
+      {data.goals.map(g => {
+        const percent = g.target ? Math.round(g.now / g.target * 100) : 0;
+        return <button type="button" className={`item ${styles.goal}`} key={g.id} aria-haspopup="dialog" onClick={() => setGoal(g)}>
+          <span className="between"><span className="nm">{g.name}</span><span className="amt num">{percent}%</span></span>
+          <span className="bar"><i style={{ width: `${Math.min(100, percent)}%` }} /></span>
+          <span className="sub num">{money(g.now)} / {money(g.target)}</span>
+        </button>;
+      })}
+    </section>}
     {ASSET_GROUPS.map(({ kind, label }) => {
       const items = visible.filter(a => a.kind === kind);
       const sign = kind === "loan" ? -1 : 1;
@@ -75,6 +89,7 @@ function Portfolio() {
         <Switch label="주식 합계 공개" on={data.stockShare} onToggle={() => update(d => { d.stockShare = !d.stockShare; })} /></div>
       <div className="note">증권 계좌와 연결하지 않아요. 현재가가 달라지면 종목을 눌러 수정하세요.</div>
     </AssetGroup> : data.stockShare && <section className="card span2"><h3>주식 · 남편 <span className="chip">합계만 공개</span></h3><div className="mid num">{money(stock.evaluation)}</div></section>}
+    {goal && <SettingsEditor editor={{ kind: "goal", goal }} onClose={() => setGoal(null)} />}
     {editor?.kind === "asset" && (!editor.id || selectedAsset) && <AssetEditor item={selectedAsset} close={close} />}
     {editor?.kind === "stock" && viewer === "me" && (!editor.id || selectedStock) && <StockEditor item={selectedStock} close={close} />}
   </div>;

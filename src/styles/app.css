@@ -993,8 +993,10 @@ button {
   }
 }
 
+/* 휴대폰에서는 화면 테마를 설정에서 바꾼다 */
 @media (max-width: 1023px) {
-  .dviewer {
+  .dviewer,
+  .dtheme {
     display: none;
   }
 }
