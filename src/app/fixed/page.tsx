@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { FixedRow } from "@/components/rows";
+import { FixedRow, IncomeRow } from "@/components/rows";
 import { monthTotals } from "@/lib/calc";
 import { WHO } from "@/lib/constants";
 import { won } from "@/lib/format";
 import { dueDateInPeriod } from "@/lib/period";
-import type { Payer } from "@/lib/types";
+import type { Income, Payer } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
+import { SettingsEditor } from "../settings/SettingsEditor";
 
 import styles from "./fixed.module.css";
 
@@ -20,6 +21,7 @@ export default function FixedPage() {
   const { openSheet } = useUi();
   const [filter, setFilter] = useState<Filter>("all");
   const [showPaid, setShowPaid] = useState(false);
+  const [setup, setSetup] = useState<Income | null>(null);
   const hide = prefs.hide;
   const totals = monthTotals(data);
 
@@ -54,6 +56,11 @@ export default function FixedPage() {
           <i style={{ width: `${total ? (paidCount / total) * 100 : 0}%` }} />
         </div>
       </section>
+
+      {data.incomes.length > 0 && <section className="card span2">
+        <h3>급여 입금</h3>
+        {data.incomes.map((i) => <IncomeRow key={i.id} income={i} onSetup={() => setSetup(i)} />)}
+      </section>}
 
       <section className="card span2">
         <div className="chips">
@@ -102,6 +109,7 @@ export default function FixedPage() {
           빠지게 돼요. 금액이 매달 바뀌는 항목은 체크할 때 실제 금액을 입력해요.
         </div>
       </section>
+      {setup && <SettingsEditor editor={{ kind: "income", income: setup }} onClose={() => setSetup(null)} />}
     </div>
   );
 }

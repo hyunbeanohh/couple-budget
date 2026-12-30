@@ -5,6 +5,12 @@
 .open b { font-size: 15px; letter-spacing: -.01em; }
 .open small { color: var(--sub); font-size: 13px; }
 .close { flex: none; width: 48px; min-height: 48px; display: grid; place-items: center; color: var(--sub); }
+@media (max-width: 639px) {
+  .banner { margin-bottom: 10px; }
+  .open { min-height: 54px; gap: 10px; padding-block: 8px; }
+  .open b { font-size: 14px; }
+  .open small { font-size: 12px; }
+}
 @media (min-width: 1024px) { .banner { display: none; } }
 
 .lead { margin: 0 0 16px; color: var(--sub); font-size: 14px; line-height: 1.55; word-break: keep-all; }

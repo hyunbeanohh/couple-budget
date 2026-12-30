@@ -11,7 +11,6 @@ import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
 import { GlassTabBar, type GlassTabItem } from "./GlassTabBar";
 import { Icon, type IconName } from "./Icon";
-import { InstallBanner } from "./InstallGuide";
 import { SheetHost } from "./SheetHost";
 import { Toast } from "./Toast";
 
@@ -111,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
           <button
             type="button"
-            className="iconbtn"
+            className="iconbtn dtheme"
             title="다크 모드"
             aria-label="다크 모드"
             onClick={toggleTheme}
@@ -135,7 +134,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button type="button" className="btn ghost sm" onClick={cloud.dismissRejected}>확인</button>
             </div>
           )}
-          {ready && pathname === "/" && <InstallBanner />}
           {ready ? children : <div className="loading">불러오는 중…</div>}
         </main>
       </div>
