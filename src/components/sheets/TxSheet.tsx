@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { dayLabel, fromIso, md, toIso, won } from "@/lib/format";
 import type { CategoryId, Transaction, TxType, Visibility } from "@/lib/types";
@@ -12,6 +12,22 @@ import { MoneyInput, Sheet, SheetButtons } from "../ui";
 import styles from "./entry.module.css";
 
 const QUICK_AMOUNTS = [10_000, 50_000, 100_000];
+
+/** 날짜 글자의 어디를 눌러도 달력을 연다. PC는 달력 아이콘을 눌러야만 열리기 때문이다 */
+function openPicker(input: HTMLInputElement) {
+  try {
+    input.showPicker();
+  } catch {
+    // 지원하지 않는 브라우저는 기본 동작으로 연다
+  }
+}
+
+/** 휴대폰 키보드의 완료는 저장하지 않고 키보드만 닫아 아래 분류를 고를 수 있게 한다 */
+function closeKeyboard(event: KeyboardEvent<HTMLInputElement>) {
+  if (event.key !== "Enter" || !window.matchMedia("(pointer: coarse)").matches) return;
+  event.preventDefault();
+  event.currentTarget.blur();
+}
 
 /** 지출·수입 빠른 입력 */
 export function TxSheet({ item, initial }: { item?: Transaction; initial: { date?: string; type?: TxType; vis?: Visibility } }) {
@@ -26,7 +42,6 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
   const [date, setDate] = useState(item?.date ?? initial.date ?? toIso(today));
   const [vis, setVis] = useState<Visibility>(item?.vis ?? initial.vis ?? "shared");
 
-  const details = useRef<HTMLDetailsElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const remove = () => {
@@ -43,7 +58,6 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
       return;
     }
     if (!date || ((date < toIso(period.start) || date > toIso(period.end)) && date !== item?.date)) {
-      if (details.current) details.current.open = true;
       dateInput.current?.focus();
       showToast("가계부 기간 안의 날짜를 선택해 주세요");
       return;
@@ -83,7 +97,11 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
       <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); save(); }}>
         <div className={styles.scrollArea}>
           <div className={styles.date}>
-            <strong>{date ? dayLabel(fromIso(date)) : "날짜를 선택해 주세요"}</strong>
+            <div className={styles.datePicker}>
+              <strong aria-hidden="true">{date ? dayLabel(fromIso(date)) : "날짜를 선택해 주세요"}</strong>
+              <input ref={dateInput} type="date" aria-label="날짜" value={date} min={toIso(period.start)} max={toIso(period.end)}
+                onClick={e => openPicker(e.currentTarget)} onChange={e => setDate(e.target.value)} />
+            </div>
             {!item && (date === toIso(today)
               ? <span>오늘</span>
               : <button type="button" onClick={() => setDate(toIso(today))}>오늘로 바꾸기</button>)}
@@ -107,6 +125,11 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
               <button key={n} type="button" onClick={() => setAmount(v => v + n)}>+{n / 10_000}만</button>
             ))}
             <button type="button" onClick={() => setAmount(0)}>지우기</button>
+          </div>
+          <div className={styles.memo}>
+            <label htmlFor="tx-memo">메모</label>
+            <input id="tx-memo" className="input" placeholder="예: 마트 장보기" autoComplete="off" enterKeyHint="done"
+              value={memo} onChange={e => setMemo(e.target.value)} onKeyDown={closeKeyboard} />
           </div>
 
           <div className={styles.scope} role="group" aria-label="공개 범위">
@@ -136,25 +159,6 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
             </fieldset>
           )}
 
-          <details ref={details} className={styles.details}>
-            <summary>
-              <span>
-                <strong>날짜·메모</strong>
-                <small>{memo.trim() || "메모 추가"}</small>
-              </span>
-              <span className={styles.disclosure}>상세</span>
-            </summary>
-            <div className={styles.extra}>
-              <div className="field">
-                <label htmlFor="tx-memo">메모</label>
-                <input id="tx-memo" className="input" placeholder="예: 마트 장보기" value={memo} onChange={e => setMemo(e.target.value)} />
-              </div>
-              <div className="field">
-                <label htmlFor="tx-date">날짜</label>
-                <input ref={dateInput} id="tx-date" className="input" type="date" value={date} min={toIso(period.start)} max={toIso(period.end)} onChange={e => setDate(e.target.value)} />
-              </div>
-            </div>
-          </details>
           {!cloud && <p className={styles.demo}><b>시연 모드</b> 개인 내역도 이 기기에서 볼 수 있어요.</p>}
           {item && <div className="sheet-danger"><button className="btn danger block" type="button" onClick={() => setConfirmDelete(true)}>이 내역 삭제</button></div>}
         </div>
