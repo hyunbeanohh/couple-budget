@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { InstallRow } from "@/components/InstallGuide";
 import { PersonChip, Switch } from "@/components/ui";
 import { monthTotals, visibleTransactions } from "@/lib/calc";
-import { CATEGORIES, getCategory, WHO } from "@/lib/constants";
+import { CATEGORIES, incomeCategories, txCategory, WHO } from "@/lib/constants";
 import { md, toIso, won } from "@/lib/format";
 import type { NotifSettings } from "@/lib/types";
 import { useLedgerActions } from "@/store/actions";
@@ -71,7 +71,7 @@ export default function SettingsPage() {
     if (prefs.hide) return;
     const rows: (string | number)[][] = [["날짜", "구분", "금액(원)", "분류", "메모", "작성자", "공개 범위"]];
     for (const t of visibleTransactions(allData, prefs.viewer)) rows.push([
-      t.date, t.type === "income" ? "수입" : "지출", t.amount, t.type === "income" ? "수입" : getCategory(t.cat).name,
+      t.date, t.type === "income" ? "수입" : "지출", t.amount, txCategory(t, allData).name,
       t.memo, WHO[t.owner], t.vis === "shared" ? "공동" : "나만 보기",
     ]);
     download(["\uFEFF", rows.map(row => row.map(csvCell).join(",")).join("\r\n")], "text/csv;charset=utf-8", `똔똔가계부-내역-${toIso(today)}.csv`);
@@ -97,10 +97,14 @@ export default function SettingsPage() {
       {!cloud && <p className="note">이 브라우저에서 두 사람의 화면을 전환하는 시연용 가계부예요. 계정 초대나 기기 간 동기화는 지원하지 않아요.</p>}
     </section>
     </SettingsGroup>
-    <SettingsGroup id="settings-money" title="가계 관리" description="급여 · 분류별 예산 · 공동 목표">
+    <SettingsGroup id="settings-money" title="가계 관리" description="급여 · 수입 분류 · 예산 · 공동 목표">
     <section className="card"><h3>급여</h3>
       {data.incomes.map(i => <div className="setrow" key={i.id}><div>{i.name}<div className="sub">매월 {i.day}일</div></div><EditButton label={`${i.name} 급여일과 금액 변경`} onClick={() => setEditor({ kind: "income", income: i })}>{money(i.amount)}</EditButton></div>)}
       <p className="note">급여일을 바꿔도 가계부의 한 달 시작일은 바뀌지 않아요.</p>
+    </section>
+    <section className="card"><h3>수입 분류</h3>
+      {incomeCategories(data).map(c => <div className="setrow" key={c.id}><span><i className="dot" style={{ background: c.color }} /> {c.name}</span><EditButton label={`${c.name} 분류 수정`} onClick={() => setEditor({ kind: "incomeCat", category: c })}>수정</EditButton></div>)}
+      <button type="button" className="btn block ghost" onClick={() => setEditor({ kind: "incomeCat" })}>+ 수입 분류 추가</button>
     </section>
     <section className="card"><h3>분류별 예산</h3>
       {CATEGORIES.map(c => <div className="setrow" key={c.id}><span><i className="dot" style={{ background: c.color }} /> {c.name}</span><EditButton label={`${c.name} 예산 수정`} onClick={() => setEditor({ kind: "budget", category: c.id, value: data.budgets[c.id] })}>{money(data.budgets[c.id])}</EditButton></div>)}

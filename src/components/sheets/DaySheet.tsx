@@ -1,6 +1,6 @@
 "use client";
 
-import { visibleTransactions } from "@/lib/calc";
+import { ledgerOn, visibleTransactions } from "@/lib/calc";
 import { WEEKDAYS } from "@/lib/constants";
 import { fromIso, md, toIso, won } from "@/lib/format";
 import { dueDateInPeriod } from "@/lib/period";
@@ -12,10 +12,11 @@ import { Sheet } from "../ui";
 
 /** 홈 달력에서 연 날짜의 내역 관리. 예정 항목은 직접 입력한 거래와 구분한다. */
 export function DaySheet({ view }: { view: DayView }) {
-  const { data, prefs, period } = useLedger();
+  const { allData, prefs, today } = useLedger();
   const { openSheet, closeSheet } = useUi();
   const { date, type } = view;
   const day = fromIso(date);
+  const { data, period } = ledgerOn(day, allData, today);
   const label = type === "income" ? "수입" : "지출";
   const transactions = visibleTransactions(data, prefs.viewer).filter(t => t.date === date && (!view.filter || t.vis === view.filter));
   const items = transactions.filter(t => t.type === type);

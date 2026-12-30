@@ -49,6 +49,7 @@ export function Switch({
 /** 콤마가 붙는 금액 입력칸 */
 export function MoneyInput({
   id,
+  label,
   value,
   onChange,
   large,
@@ -56,6 +57,8 @@ export function MoneyInput({
   placeholder = "0",
 }: {
   id?: string;
+  /** 따로 보이는 이름표가 없을 때 읽어 줄 이름 */
+  label?: string;
   value: number;
   onChange: (value: number) => void;
   large?: boolean;
@@ -65,6 +68,7 @@ export function MoneyInput({
   return (
     <input
       id={id}
+      aria-label={label}
       className={`input num${large ? " amtinput" : ""}`}
       inputMode="numeric"
       autoComplete="off"

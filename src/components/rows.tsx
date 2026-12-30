@@ -1,6 +1,6 @@
 "use client";
 
-import { getCategory, WHO } from "@/lib/constants";
+import { txCategory, WHO } from "@/lib/constants";
 import { fromIso, md, won } from "@/lib/format";
 import { daysUntil, dueDateInPeriod } from "@/lib/period";
 import type { FixedExpense, Income, Transaction } from "@/lib/types";
@@ -132,9 +132,9 @@ export function FixedRow({ item, compact }: { item: FixedExpense; compact?: bool
 
 /** 변동지출·수입 내역 줄 */
 export function TxRow({ tx, onEdit }: { tx: Transaction; onEdit?: () => void }) {
-  const { prefs } = useLedger();
+  const { data, prefs } = useLedger();
   const { openSheet } = useUi();
-  const c = getCategory(tx.cat);
+  const c = txCategory(tx, data);
   const income = tx.type === "income";
 
   return (
@@ -147,17 +147,17 @@ export function TxRow({ tx, onEdit }: { tx: Transaction; onEdit?: () => void }) 
       </div>
       <div className="grow">
         <div className="nm" style={{ fontSize: 14 }}>
-          {tx.memo || (income ? "수입" : c.name)} {tx.vis === "private" && <PrivateChip />}
+          {tx.memo || c.name} {tx.vis === "private" && <PrivateChip />}
         </div>
         <div className="sub">
-          {income ? "수입" : c.name} · {WHO[tx.owner]} · {md(fromIso(tx.date))}
+          {c.name} · {WHO[tx.owner]} · {md(fromIso(tx.date))}
         </div>
       </div>
       <div className="amt num" style={income ? { color: "var(--income)" } : undefined}>
         {income ? "+" : "-"}
         {won(tx.amount, prefs.hide)}
       </div>
-      <button type="button" className="menu" aria-label={`${tx.memo || (income ? "수입" : c.name)} 수정`} onClick={onEdit ?? (() => openSheet({ kind: "tx", id: tx.id }))}><Icon name="dots" size={18} /></button>
+      <button type="button" className="menu" aria-label={`${tx.memo || c.name} 수정`} onClick={onEdit ?? (() => openSheet({ kind: "tx", id: tx.id }))}><Icon name="dots" size={18} /></button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { CategoryId, LedgerData, MonthSummary, PastCheck, PeriodData, Person, Transaction } from "./types";
 import { getPeriod, periodDays, type Period } from "./period";
+import { incomeCategories, NO_CATEGORY } from "./constants";
 import { md, toIso } from "./format";
 
 const sum = <T>(list: T[], pick: (item: T) => number) =>
@@ -78,6 +79,18 @@ export function spendingByCategory(data: LedgerData): Partial<Record<CategoryId,
     result[t.cat] = (result[t.cat] ?? 0) + t.amount;
   }
   return result;
+}
+
+/** 이번 기간에 들어온 공동 수입의 분류별 합계. 큰 금액부터. 체크한 급여도 한 줄로 넣는다 */
+export function incomeByCategory(data: LedgerData): { id: string; name: string; color: string; amount: number }[] {
+  const shared = data.tx.filter((t) => t.vis === "shared" && t.type === "income");
+  const cats = incomeCategories(data);
+  const total = (list: Transaction[]) => sum(list, (t) => t.amount);
+  return [
+    { id: "salary", name: "급여", color: "#3182F6", amount: sum(data.incomes.filter((i) => i.received), (i) => i.amount) },
+    ...cats.map((c) => ({ ...c, amount: total(shared.filter((t) => t.incomeCat === c.id)) })),
+    { id: "none", ...NO_CATEGORY, amount: total(shared.filter((t) => !cats.some((c) => c.id === t.incomeCat))) },
+  ].filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount);
 }
 
 export interface StockTotals {
@@ -231,6 +244,17 @@ export function ledgerForPeriod(data: LedgerData, period: Period, today: Date): 
   const total = between(data.carry?.start ?? "", end);
   view.opening = (data.carry?.amount ?? 0) + total.inc - total.exp - monthTotals(view).nowLeft;
   return view;
+}
+
+/**
+ * 그 날짜가 들어 있는 기간의 화면용 데이터.
+ * 지난 기간에서 체크하지 않은 급여와 고정지출은 그때 없던 항목일 수 있어 뺀다.
+ */
+export function ledgerOn(date: Date, data: LedgerData, today: Date): { period: Period; data: PeriodData } {
+  const period = getPeriod(date, data.startDay);
+  const view = ledgerForPeriod(data, period, today);
+  if (period.end >= today) return { period, data: view };
+  return { period, data: { ...view, incomes: view.incomes.filter((i) => i.received), fixed: view.fixed.filter((f) => f.paid) } };
 }
 
 /** 지금 실제로 남은 돈이 amount가 되도록 시작 금액을 거꾸로 구한다 */

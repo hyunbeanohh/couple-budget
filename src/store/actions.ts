@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { toIso } from "@/lib/format";
-import { WHO } from "@/lib/constants";
+import { INCOME_COLORS, incomeCategories, WHO } from "@/lib/constants";
 import type { FixedExpense, Income, Person, Transaction } from "@/lib/types";
 import { useLedger } from "./ledger";
 import { useUi } from "./ui";
@@ -116,6 +116,22 @@ export function useLedgerActions() {
     [update],
   );
 
+  /** 수입 분류를 추가하고 id를 돌려준다. 같은 이름이 있으면 그 분류를 쓴다 */
+  const addIncomeCategory = useCallback(
+    (name: string) => {
+      const same = incomeCategories(data).find((c) => c.name === name);
+      if (same) return same.id;
+      const id = newId("ic");
+      update((d) => {
+        const list = incomeCategories(d);
+        const color = INCOME_COLORS.find((c) => !list.some((x) => x.color === c)) ?? INCOME_COLORS[list.length % INCOME_COLORS.length];
+        d.incomeCats = [...list, { id, name, color }];
+      });
+      return id;
+    },
+    [data, update],
+  );
+
   const switchViewer = useCallback(
     (viewer: Person) => {
       setPrefs({ viewer });
@@ -130,6 +146,7 @@ export function useLedgerActions() {
     payFixedWithActual,
     addTransaction,
     removeTransaction,
+    addIncomeCategory,
     switchViewer,
     newId,
   };

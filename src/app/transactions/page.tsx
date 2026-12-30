@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { TxRow } from "@/components/rows";
 import { TxCalendar } from "@/components/TxCalendar";
-import { visibleTransactions } from "@/lib/calc";
+import { ledgerOn, visibleTransactions } from "@/lib/calc";
 import { WEEKDAYS, WHO } from "@/lib/constants";
-import { fromIso, md, won } from "@/lib/format";
+import { fromIso, md, toIso, won } from "@/lib/format";
+import { getPeriod } from "@/lib/period";
 import type { Transaction } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
 import { useUi, type TxFilter } from "@/store/ui";
+
+import styles from "./transactions.module.css";
 
 type Mode = "list" | "cal";
 
@@ -23,10 +26,23 @@ const FILTERS: [TxFilter, string][] = [
 ];
 
 export default function TransactionsPage() {
-  const { cloud, data, prefs } = useLedger();
+  const { cloud, allData, prefs, today } = useLedger();
   const [mode, setMode] = useState<Mode>("cal");
-  const { txFilter: filter, setTxFilter: setFilter } = useUi();
+  const { txFilter: filter, setTxFilter: setFilter, setPickedDate } = useUi();
   const hide = prefs.hide;
+  // 비어 있으면 오늘이 들어 있는 기간을 본다
+  const [anchor, setAnchor] = useState<Date | null>(null);
+  const { data, period } = ledgerOn(anchor ?? today, allData, today);
+  const isCurrent = period.end >= today;
+  const year = period.end.getFullYear();
+  /** 지난 기간의 달력을 보는 동안에는 하단 + 버튼도 그 기간의 날짜로 연다 */
+  const show = (nextMode: Mode, date: Date | null) => {
+    setMode(nextMode);
+    setAnchor(date);
+    const next = date && getPeriod(date, allData.startDay);
+    setPickedDate(nextMode === "cal" && next && next.end < today ? toIso(next.end) : null);
+  };
+  const move = (from: Date, days: number) => show(mode, new Date(from.getFullYear(), from.getMonth(), from.getDate() + days));
 
   const list = visibleTransactions(data, prefs.viewer).filter(
     (t) => filter === "all" || t.vis === filter,
@@ -39,6 +55,12 @@ export default function TransactionsPage() {
 
   return (
     <>
+      <div className={styles.month} role="group" aria-label="볼 기간">
+        <button type="button" aria-label="이전 달 보기" onClick={() => move(period.start, -1)}>‹</button>
+        <strong aria-live="polite">{year !== today.getFullYear() && `${year}년 `}{period.label}</strong>
+        <button type="button" aria-label="다음 달 보기" disabled={isCurrent} onClick={() => move(period.end, 1)}>›</button>
+        {!isCurrent && <button type="button" className={styles.now} onClick={() => show(mode, null)}>이번 달로</button>}
+      </div>
       <div className="between" style={{ marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
         <div className="seg">
           {MODES.map(([k, label]) => (
@@ -47,7 +69,7 @@ export default function TransactionsPage() {
               type="button"
               className={mode === k ? "on" : ""}
               aria-pressed={mode === k}
-              onClick={() => setMode(k)}
+              onClick={() => show(k, anchor)}
             >
               {label}
             </button>
@@ -70,20 +92,23 @@ export default function TransactionsPage() {
 
       <section className="card">
         {mode === "cal" ? (
-          <TxCalendar list={list} filter={filter === "all" ? undefined : filter} />
+          <TxCalendar data={data} period={period} list={list} filter={filter === "all" ? undefined : filter} />
         ) : groups.size ? (
           [...groups.entries()].map(([date, items]) => {
             const d = fromIso(date);
-            const spent = items
-              .filter((t) => t.type === "expense")
-              .reduce((total, t) => total + t.amount, 0);
+            const total = (type: Transaction["type"]) =>
+              items.filter((t) => t.type === type).reduce((n, t) => n + t.amount, 0);
+            const earned = total("income");
+            const spent = total("expense");
             return (
               <div key={date}>
                 <div className="dayhead">
                   <span>
                     {md(d)} ({WEEKDAYS[d.getDay()]})
                   </span>
-                  <span className="num">-{won(spent, hide)}</span>
+                  <span className="num">
+                    {[earned > 0 && `+${won(earned, hide)}`, spent > 0 && `-${won(spent, hide)}`].filter(Boolean).join(" · ")}
+                  </span>
                 </div>
                 {items.map((t) => (
                   <TxRow key={t.id} tx={t} />

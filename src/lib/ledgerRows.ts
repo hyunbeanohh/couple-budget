@@ -40,7 +40,7 @@ export function createEmptyData(): LedgerData {
 }
 
 const keyOf = (r: Pick<Row, "kind" | "id">) => `${r.kind}/${r.id}`;
-const settingIds = (role: Person) => ["startDay", "carry", "budgets", "history", "stockShare", `notif-${role}`];
+const settingIds = (role: Person) => ["startDay", "carry", "budgets", "incomeCats", "history", "stockShare", `notif-${role}`];
 
 /** 화면 데이터를 DB 줄로 바꾼다. 상대의 비공개 항목은 저장할 권한이 없으므로 뺀다. */
 export function toRows(d: LedgerData, role: Person): Row[] {
@@ -57,6 +57,7 @@ export function toRows(d: LedgerData, role: Person): Row[] {
     row("setting", "startDay", "joint", "shared", { value: d.startDay }),
     ...(d.carry ? [row("setting", "carry", "joint", "shared", d.carry)] : []),
     row("setting", "budgets", "joint", "shared", d.budgets),
+    ...(d.incomeCats ? [row("setting", "incomeCats", "joint", "shared", { list: d.incomeCats })] : []),
     row("setting", "history", "joint", "shared", { months: d.history }),
     row("setting", "stockShare", "joint", "shared", { on: d.stockShare, total }),
     row("setting", `notif-${role}`, role, "private", d.notif),
@@ -89,6 +90,7 @@ export function fromRows(rows: Row[], role: Person): LedgerData {
     assets: pick<Asset>("asset", "owner", "vis"),
     stocks: pick<Stock>("stock"),
     budgets: { ...NO_BUDGETS, ...setting("budgets") },
+    incomeCats: (setting("incomeCats") as { list?: LedgerData["incomeCats"] } | undefined)?.list,
     history: (setting("history") as { months?: LedgerData["history"] } | undefined)?.months ?? [],
     notif: { ...DEFAULT_NOTIF, ...setting(`notif-${role}`) },
     stockShare: share?.on ?? false,

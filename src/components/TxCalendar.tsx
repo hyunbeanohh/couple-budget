@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useSyncExternalStore } from "react";
-import { getCategory, WEEKDAYS } from "@/lib/constants";
+import { txCategory, WEEKDAYS } from "@/lib/constants";
 import { dayLabel, fromIso, md, toIso, won } from "@/lib/format";
-import { dueDateInPeriod, periodDays } from "@/lib/period";
-import type { Transaction, Visibility } from "@/lib/types";
+import { dueDateInPeriod, periodDays, type Period } from "@/lib/period";
+import type { PeriodData, Transaction, Visibility } from "@/lib/types";
 import { useLedger } from "@/store/ledger";
 import { useUi } from "@/store/ui";
 import styles from "./calendar.module.css";
@@ -27,11 +27,11 @@ function compact(amount: number, hide: boolean) {
   return Number(value.toFixed(value >= 100 ? 0 : 1)) + (unit === 10_000 ? "만" : "억");
 }
 
-type CalendarProps = { list: Transaction[]; filter?: Visibility };
+type CalendarProps = { data: PeriodData; period: Period; list: Transaction[]; filter?: Visibility };
 
 /** 목록과 동일한 공개 범위를 사용한다. 예정 금액은 직접 입력한 거래에 합산하지 않는다. */
-export function TxCalendar({ list, filter }: CalendarProps) {
-  const { data, prefs, period, today } = useLedger();
+export function TxCalendar({ data, period, list, filter }: CalendarProps) {
+  const { prefs, today } = useLedger();
   const { openSheet, pickedDate: picked, setPickedDate: setPicked } = useUi();
   const mobile = useSyncExternalStore(subscribeMobile, isMobile, serverMobile);
   const detailId = useId();
@@ -41,7 +41,7 @@ export function TxCalendar({ list, filter }: CalendarProps) {
   // 달력을 벗어나면 고른 날짜를 잊는다. 다른 화면의 + 버튼은 오늘로 연다
   useEffect(() => () => setPicked(null), [setPicked]);
   const selected = picked && picked >= toIso(period.start) && picked <= toIso(period.end)
-    ? picked : todayIso;
+    ? picked : todayIso > toIso(period.end) ? toIso(period.end) : todayIso;
   const incomeByDay: Record<string, number> = {};
   const spentByDay: Record<string, number> = {};
   for (const t of list) {
@@ -115,7 +115,7 @@ function SelectedDay({ id, date, list, spent, earned, scheduled, onDetails }: {
   list: Transaction[]; id: string; date: string; spent: number; earned: number; scheduled: boolean; onDetails: () => void;
 }) {
   const { openSheet } = useUi();
-  const { prefs } = useLedger();
+  const { data, prefs } = useLedger();
   const label = dayLabel(fromIso(date));
   const expenses = list.filter(t => t.type === "expense").length;
   const incomes = list.length - expenses;
@@ -134,19 +134,18 @@ function SelectedDay({ id, date, list, spent, earned, scheduled, onDetails }: {
         </div>
       </div>
       {list.map(tx => {
-        const category = getCategory(tx.cat);
+        const category = txCategory(tx, data);
         const isIncome = tx.type === "income";
-        const type = isIncome ? "수입" : category.name;
         return (
           <button key={tx.id} type="button" className={styles.row} aria-haspopup="dialog"
             onClick={() => openSheet({ kind: "tx", id: tx.id })}>
             <span className={styles.icon} aria-hidden="true"
               style={{ background: `color-mix(in oklab, ${category.color} 15%, var(--card))` }}>
-              {isIncome ? "수" : category.short}
+              {category.short}
             </span>
             <span className={styles.description}>
-              <strong>{tx.memo || type}</strong>
-              <small>{type} · {tx.vis === "shared" ? "공동" : "나만 보기"}</small>
+              <strong>{tx.memo || category.name}</strong>
+              <small>{category.name} · {tx.vis === "shared" ? "공동" : "나만 보기"}</small>
             </span>
             <b className={isIncome ? styles.income : undefined}>{isIncome && "+"}{money(tx.amount)}</b>
           </button>
