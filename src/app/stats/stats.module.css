@@ -2,15 +2,15 @@
 @media (max-width: 1023px) {
   .monthCard { min-width: 0; }
   .monthCard .desktopTip { display: none; }
-  .mobileSummary { display: block; margin-bottom: 20px; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+  .mobileSummary { display: block; margin-bottom: 14px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
   .summaryHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .summaryHead h2 { font-size: 18px; margin: 0; }
+  .summaryHead h2 { font-size: 16px; margin: 0; }
   .summaryHead select { min-height: 44px; max-width: 100%; }
   .summaryHead select:focus-visible { outline: 2px solid var(--brand-weak-fg); outline-offset: 2px; }
-  .totals { margin: 12px 0 0; padding: 12px; border-radius: 12px; background: var(--fill); }
+  .totals { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--fill); }
   .totals > div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-  .totals > div + div { margin-top: 10px; }
+  .totals > div + div { margin-top: 6px; }
   .totals dt { font-size: 13px; color: var(--sub); }
-  .totals dd { margin: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .totals dd { margin: 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .monthCard h3 { flex-wrap: wrap; }
 }

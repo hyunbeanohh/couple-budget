@@ -89,6 +89,12 @@
 .description small { display: block; color: var(--sub); font-size: 11px; }
 .scheduled { color: var(--brand-weak-fg); font-size: 13px; min-height: 44px; }
 
+@media (max-width: 639px) {
+  .day { margin-top: 12px; }
+  .dayHeader h2 { font-size: 15px; }
+  .dayHeader b { font-size: 16px; }
+}
+
 @media (max-width: 360px) {
   .calendar :global(.cal) { gap: 2px; }
   .calendar :global(.cell .e) { font-size: 9px; }

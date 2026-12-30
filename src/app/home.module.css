@@ -40,6 +40,16 @@
 .breakdown summary::after { content: '›'; }
 .breakdown[open] summary::after { transform: rotate(90deg); }
 .tasks :global(.item) { padding-block: 10px; }
+@media (max-width: 639px) {
+  .home { gap: 10px; }
+  .label { font-size: 13px; }
+  .amount { margin: 2px 0 8px; font-size: clamp(24px, 7vw, 28px); }
+  .amount span { font-size: 16px; }
+  .detail { margin: 2px 0; font-size: 13px; }
+  .breakdown { margin-top: 8px; }
+  .breakdown[open] { padding-bottom: 4px; }
+  .tasks :global(.item) { padding-block: 7px; }
+}
 .expand {
   width: 100%;
   margin-top: 8px;

@@ -82,6 +82,15 @@
 @media (min-width: 640px) {
   .actions { padding-bottom: 16px; }
 }
+@media (max-width: 639px) {
+  .entry > h2 { padding-block: 14px 4px; }
+  .date strong { font-size: 15px; }
+  .datePicker { min-height: 36px; }
+  .typePicker button { min-height: 32px; }
+  .memo input { height: 44px; }
+  .categories button { min-height: 38px; }
+  .actions button { min-height: 44px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .dialog:global(.sheet) { animation: none; }
