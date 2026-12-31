@@ -2,8 +2,8 @@
 
 import { useCallback } from "react";
 import { toIso } from "@/lib/format";
-import { WHO } from "@/lib/constants";
-import type { FixedExpense, Income, Person, Transaction } from "@/lib/types";
+import { INCOME_COLORS, incomeCategories, WHO } from "@/lib/constants";
+import type { FixedExpense, Income, IncomeCategory, Person, Transaction } from "@/lib/types";
 import { useLedger } from "./ledger";
 import { useUi } from "./ui";
 
@@ -116,6 +116,48 @@ export function useLedgerActions() {
     [update],
   );
 
+  /** 수입 분류를 추가하고 id를 돌려준다. 같은 이름이 있으면 그 분류를 쓴다 */
+  const addIncomeCategory = useCallback(
+    (name: string) => {
+      const same = incomeCategories(data).find((c) => c.name === name);
+      if (same) return same.id;
+      const id = newId("ic");
+      update((d) => {
+        const list = incomeCategories(d);
+        const color = INCOME_COLORS.find((c) => !list.some((x) => x.color === c)) ?? INCOME_COLORS[list.length % INCOME_COLORS.length];
+        d.incomeCats = [...list, { id, name, color }];
+      });
+      return id;
+    },
+    [data, update],
+  );
+
+  /** 분류 id별 새 이름을 저장한다 */
+  const renameIncomeCategories = useCallback(
+    (names: Record<string, string>) =>
+      update((d) => {
+        d.incomeCats = incomeCategories(d).map((c) => ({ ...c, name: names[c.id] ?? c.name }));
+      }),
+    [update],
+  );
+
+  /** 분류만 지운다. 내역에는 id가 남아 있어 실행취소하면 원래 분류로 돌아온다 */
+  const removeIncomeCategory = useCallback(
+    (category: IncomeCategory) => {
+      const at = incomeCategories(data).findIndex((c) => c.id === category.id);
+      update((d) => {
+        d.incomeCats = incomeCategories(d).filter((c) => c.id !== category.id);
+      });
+      showToast(`‘${category.name}’ 분류를 삭제했어요`, () =>
+        update((d) => {
+          const list = incomeCategories(d);
+          if (!list.some((c) => c.id === category.id)) d.incomeCats = [...list.slice(0, at), category, ...list.slice(at)];
+        }),
+      );
+    },
+    [data, update, showToast],
+  );
+
   const switchViewer = useCallback(
     (viewer: Person) => {
       setPrefs({ viewer });
@@ -130,6 +172,9 @@ export function useLedgerActions() {
     payFixedWithActual,
     addTransaction,
     removeTransaction,
+    addIncomeCategory,
+    renameIncomeCategories,
+    removeIncomeCategory,
     switchViewer,
     newId,
   };

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CategoryDonut, MonthlyBarChart } from "@/components/charts";
-import { monthlySeries, savingRate, spendingByCategory } from "@/lib/calc";
+import { incomeByCategory, monthlySeries, savingRate, spendingByCategory } from "@/lib/calc";
 import { CATEGORIES } from "@/lib/constants";
 import { pct, won } from "@/lib/format";
 import { useLedger } from "@/store/ledger";
@@ -21,6 +21,9 @@ export default function StatsPage() {
     .map((c) => ({ category: c, amount: spending[c.id] ?? 0 }))
     .sort((a, b) => b.amount - a.amount);
   const totalSpent = items.reduce((s, x) => s + x.amount, 0) || 1;
+
+  const incomes = incomeByCategory(data);
+  const totalIncome = incomes.reduce((s, x) => s + x.amount, 0);
 
   const past = series.filter((m) => !m.current);
   const avgExp = past.length ? past.reduce((s, m) => s + m.exp, 0) / past.length : 0;
@@ -101,6 +104,18 @@ export default function StatsPage() {
           <div className="empty">이번 달 공동 변동지출이 없어요</div>
         )}
       </section>
+
+      {incomes.length > 0 && <section className="card">
+        <h3>{period.label} 들어온 수입 분류</h3>
+        {incomes.map((c) => (
+          <div key={c.id} className="setrow">
+            <span><i className="dot" style={{ background: c.color }} /> {c.name}</span>
+            <span className="num">
+              {won(c.amount, hide)} <span className="sub">{Math.round((c.amount / totalIncome) * 100)}%</span>
+            </span>
+          </div>
+        ))}
+      </section>}
 
       <section className="card">
         <h3>요약</h3>

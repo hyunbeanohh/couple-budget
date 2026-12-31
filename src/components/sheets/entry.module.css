@@ -7,6 +7,7 @@
 .dialog:global(.sheet) {
   max-height: min(90dvh, 100%);
   overscroll-behavior: contain;
+  outline: none;
 }
 
 .entry:global(.sheet) {
@@ -35,38 +36,47 @@
   scroll-padding-block: 8px;
 }
 
-.amountHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.date { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 2px; }
-.date strong { font-size: 17px; }
-.date span { color: var(--sub); font-size: 13px; }
-.date button { min-height: 36px; padding-inline: 6px; color: var(--brand-weak-fg); font-size: 13px; font-weight: 650; }
-/* 보이는 것은 날짜 글자지만 실제로 눌리는 것은 위에 겹친 투명한 날짜 입력칸이다 */
-.datePicker { position: relative; display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 12px; background: var(--fill); }
-.datePicker::after { content: ''; width: 6px; height: 6px; margin: 0 2px 3px 10px; border: solid var(--sub); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.datePicker input { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
-.datePicker:focus-within { outline: 2px solid var(--brand); }
-
-.amountHeader { margin-bottom: 5px; }
-.amountHeader label, .group legend { font-size: 14px; font-weight: 700; }
-.typePicker button { min-height: 36px; min-width: 52px; }
+.typePicker { display: flex; margin-bottom: 10px; }
+.typePicker button { flex: 1; min-height: 38px; font-size: 14px; }
 .amount { position: relative; }
 .amount input { padding-inline-end: 44px; }
 .amount span { position: absolute; inset-inline-end: 16px; top: 50%; transform: translateY(-50%); color: var(--sub); pointer-events: none; }
 .quick button { min-height: 38px; }
-.memo { position: relative; margin-top: 8px; }
-.memo label { position: absolute; inset-inline-start: 15px; top: 50%; transform: translateY(-50%); font-size: 14px; font-weight: 700; }
-.memo input { height: 46px; padding-inline-start: 54px; }
 
-.group { min-width: 0; margin: 12px 0 0; padding: 0; border: 0; }
-.group legend { padding: 0 0 7px; }
-.categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.categories button { min-height: 42px; padding: 5px 2px; font-size: 13px; word-break: keep-all; }
+.row { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; }
+.rowLabel { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; }
+.rowLabel small { margin-left: 4px; color: var(--sub); font-size: 13px; font-weight: 500; }
+.pill { flex: none; display: inline-flex; align-items: center; max-width: 65%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--fill); color: var(--fg); font-size: 16px; }
+/* iOS가 날짜 입력칸에 넣는 자체 모양을 없앤다 */
+input.pill { appearance: none; -webkit-appearance: none; }
+.pill:focus-visible, .today:focus-visible { outline: 2px solid var(--brand); }
+.today { min-height: 44px; padding-inline: 6px; color: var(--brand-weak-fg); font-size: 13px; font-weight: 650; }
+.pick span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pick::after { content: ''; flex: none; width: 7px; height: 7px; margin-left: 10px; border: solid var(--sub); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.memo { height: 46px; margin-top: 10px; }
+
+/* 입력 창 위에 겹쳐 여는 분류 팝업. 뒤에 입력 창 제목이 보이도록 그보다 낮게 둔다 */
+.picker:global(.sheet) { display: flex; flex-direction: column; height: min(430px, 100%); padding: 6px 20px calc(16px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+.header { flex: none; display: flex; align-items: center; min-height: 48px; }
+.header h2 { flex: 1; margin: 0; }
+.header button { min-width: 44px; min-height: 44px; border-radius: 12px; color: var(--brand-weak-fg); font-size: 15px; font-weight: 650; }
+.header .back { display: grid; place-items: center; margin-left: -14px; }
+.back::before { content: ''; width: 10px; height: 10px; margin-left: 4px; border: solid var(--fg); border-width: 0 0 2px 2px; transform: rotate(45deg); }
+/* 스크롤 막대가 글자에 겹치지 않도록 오른쪽 여백까지 넓힌다 */
+.pickerList { flex: 1; min-height: 0; margin-right: -14px; padding-right: 14px; overflow-y: auto; overscroll-behavior: contain; }
+.option { display: flex; align-items: center; width: 100%; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 15px; text-align: start; }
+.option span { flex: 1; min-width: 0; }
+.option svg { flex: none; color: var(--brand); }
+.option[aria-pressed="true"] { color: var(--brand-weak-fg); font-weight: 700; }
+.option :global(.input) { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border-color: transparent; background: var(--fill); }
+.option :global(.input):focus { border-color: var(--brand); }
+.remove { flex: none; min-height: 44px; padding: 0 2px 0 14px; color: var(--danger); font-size: 14px; font-weight: 600; }
+.pickerError { flex: none; margin-top: 8px; color: var(--danger); font-size: 13px; }
+.addOption { flex: none; min-height: 46px; margin-top: 12px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-weak-fg); font-size: 15px; font-weight: 650; }
+.newOption { flex: none; display: flex; gap: 6px; margin-top: 12px; }
+.newOption input { min-width: 0; height: 46px; }
+.newOption button { flex: none; height: 46px; }
+.picker button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 
 .actions {
   display: grid;
@@ -81,14 +91,13 @@
 
 @media (min-width: 640px) {
   .actions { padding-bottom: 16px; }
+  .picker:global(.sheet) { max-width: 400px; }
 }
 @media (max-width: 639px) {
   .entry > h2 { padding-block: 14px 4px; }
-  .date strong { font-size: 15px; }
-  .datePicker { min-height: 36px; }
-  .typePicker button { min-height: 32px; }
-  .memo input { height: 44px; }
-  .categories button { min-height: 38px; }
+  .typePicker button { min-height: 36px; }
+  .row { margin-top: 6px; }
+  .memo { height: 44px; }
   .actions button { min-height: 44px; }
 }
 

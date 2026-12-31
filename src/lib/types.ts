@@ -19,6 +19,13 @@ export interface Category {
   color: string;
 }
 
+/** 직접 만들어 쓰는 수입 분류. 두 사람이 함께 쓴다 */
+export interface IncomeCategory {
+  id: string;
+  name: string;
+  color: string;
+}
+
 /** 지난 기간에 체크한 입금·납부 한 건 */
 export interface PastCheck {
   /** YYYY-MM-DD */
@@ -69,7 +76,10 @@ export interface Transaction {
   date: string;
   type: TxType;
   amount: number;
+  /** 지출 분류. 수입은 incomeCat을 쓴다 */
   cat: CategoryId;
+  /** 수입 분류. 없거나 지운 분류면 "분류 안 함"으로 본다 */
+  incomeCat?: string;
   memo: string;
   owner: Person;
   vis: Visibility;
@@ -134,6 +144,8 @@ export interface LedgerData {
   fixed: FixedExpense[];
   tx: Transaction[];
   budgets: Budgets;
+  /** 한 번도 고치지 않았으면 비어 있고 기본 분류를 보여 준다 */
+  incomeCats?: IncomeCategory[];
   goals: Goal[];
   assets: Asset[];
   stocks: Stock[];

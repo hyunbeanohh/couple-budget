@@ -49,6 +49,7 @@ export function Switch({
 /** 콤마가 붙는 금액 입력칸 */
 export function MoneyInput({
   id,
+  label,
   value,
   onChange,
   large,
@@ -56,6 +57,8 @@ export function MoneyInput({
   placeholder = "0",
 }: {
   id?: string;
+  /** 따로 보이는 이름표가 없을 때 읽어 줄 이름 */
+  label?: string;
   value: number;
   onChange: (value: number) => void;
   large?: boolean;
@@ -65,6 +68,7 @@ export function MoneyInput({
   return (
     <input
       id={id}
+      aria-label={label}
       className={`input num${large ? " amtinput" : ""}`}
       inputMode="numeric"
       autoComplete="off"
@@ -87,11 +91,17 @@ function tabStops(dialog: HTMLElement) {
 export function Sheet({
   title,
   onClose,
+  onBack,
+  action,
   children,
   className = "",
 }: {
   title: string;
   onClose: () => void;
+  /** 다른 시트 위에 한 겹 더 열 때 제목 왼쪽에 두는 뒤로 버튼 */
+  onBack?: () => void;
+  /** 제목 오른쪽 버튼 */
+  action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -101,7 +111,7 @@ export function Sheet({
   // 제목은 자식 input의 React autoFocus보다 먼저 마운트된다.
   const rememberOpener = useCallback((heading: HTMLHeadingElement | null) => {
     const active = document.activeElement;
-    if (heading && active instanceof HTMLElement && !heading.parentElement?.contains(active)) {
+    if (heading && active instanceof HTMLElement && !heading.closest("[role=dialog]")?.contains(active)) {
       opener.current = active;
     }
   }, []);
@@ -172,7 +182,11 @@ export function Sheet({
       }}
     >
       <div ref={dialogRef} className={`sheet ${styles.dialog} ${className}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-        <h2 ref={rememberOpener}>{title}</h2>
+        {onBack ? <div className={styles.header}>
+          <button type="button" className={styles.back} aria-label="뒤로" onClick={onBack} />
+          <h2 ref={rememberOpener}>{title}</h2>
+          {action}
+        </div> : <h2 ref={rememberOpener}>{title}</h2>}
         {children}
       </div>
     </div>

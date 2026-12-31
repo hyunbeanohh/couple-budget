@@ -1,0 +1,7 @@
+.month { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.month strong { min-width: 48px; text-align: center; font-size: 17px; }
+.month button { min-width: 44px; min-height: 44px; border-radius: 12px; color: var(--sub); font-size: 24px; line-height: 1; }
+.month button:first-child { margin-left: -12px; }
+.month button:disabled { opacity: .3; cursor: default; }
+.month .now { margin-left: auto; padding-inline: 8px; color: var(--brand-weak-fg); font-size: 13px; font-weight: 650; }
+.month button:focus-visible { outline: 2px solid var(--brand); }

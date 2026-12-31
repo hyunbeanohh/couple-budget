@@ -34,7 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { switchViewer } = useLedgerActions();
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const picked = pickedDate && pickedDate >= toIso(period.start) && pickedDate <= toIso(period.end) ? pickedDate : undefined;
+  const picked = pickedDate && pickedDate <= toIso(period.end) ? pickedDate : undefined;
   const openInput = (date?: string) => openSheet({
     kind: "tx",
     date,
