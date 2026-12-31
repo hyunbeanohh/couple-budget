@@ -17,7 +17,7 @@ const QUICK_AMOUNTS = [10_000, 50_000, 100_000];
 /** 연도를 잘못 입력한 날짜를 막는다 */
 const MIN_DATE = "2000-01-01";
 
-/** 휴대폰 키보드의 완료는 저장하지 않고 키보드만 닫아 아래 분류를 고를 수 있게 한다 */
+/** 휴대폰 키보드의 완료는 저장하지 않고 키보드만 닫아 아래 항목을 고를 수 있게 한다 */
 function closeKeyboard(event: KeyboardEvent<HTMLInputElement>) {
   if (event.key !== "Enter" || !window.matchMedia("(pointer: coarse)").matches) return;
   event.preventDefault();
@@ -28,13 +28,12 @@ function closeKeyboard(event: KeyboardEvent<HTMLInputElement>) {
 export function TxSheet({ item, initial }: { item?: Transaction; initial: { date?: string; type?: TxType; vis?: Visibility } }) {
   const { cloud, data, prefs, today, period, update } = useLedger();
   const { closeSheet, showToast } = useUi();
-  const { addTransaction, removeTransaction, addIncomeCategory } = useLedgerActions();
+  const { addTransaction, removeTransaction } = useLedgerActions();
 
   const [type, setType] = useState<TxType>(item?.type ?? initial.type ?? "expense");
   const [amount, setAmount] = useState(item?.amount ?? 0);
   const [cat, setCat] = useState<CategoryId>(item?.cat ?? "food");
   const [incomeCat, setIncomeCat] = useState(item?.incomeCat ?? "");
-  const [newCat, setNewCat] = useState<string | null>(null);
   const [memo, setMemo] = useState(item?.memo ?? "");
   const [date, setDate] = useState(item?.date ?? initial.date ?? toIso(today));
   const [vis, setVis] = useState<Visibility>(item?.vis ?? initial.vis ?? "shared");
@@ -61,15 +60,12 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
       showToast(date > lastDate ? `${md(period.end)}까지의 날짜를 입력해 주세요` : "날짜를 확인해 주세요");
       return;
     }
-    // 새 분류 이름을 쓰고 추가를 누르지 않은 채 저장해도 그 분류로 저장한다
-    const typedCat = newCat?.trim();
-    const savedCat = typedCat ? addIncomeCategory(typedCat) : incomeCat;
     const fields = {
       date,
       type,
       amount,
       cat: type === "income" ? "etc" as const : cat,
-      incomeCat: type === "income" && savedCat ? savedCat : undefined,
+      incomeCat: type === "income" && incomeCat ? incomeCat : undefined,
       memo: memo.trim(),
       owner: item?.owner ?? prefs.viewer,
       vis,
@@ -101,7 +97,7 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
         <div className={styles.scrollArea}>
           <div className={`seg ${styles.typePicker}`} role="group" aria-label="거래 종류">
             {(["expense", "income"] as const).map(t => (
-              <button key={t} type="button" className={type === t ? "on" : ""} aria-pressed={type === t} onClick={() => { setType(t); setNewCat(null); }}>
+              <button key={t} type="button" className={type === t ? "on" : ""} aria-pressed={type === t} onClick={() => setType(t)}>
                 {t === "expense" ? "지출" : "수입"}
               </button>
             ))}
@@ -118,9 +114,7 @@ export function TxSheet({ item, initial }: { item?: Transaction; initial: { date
           </div>
 
           <CategoryField key={type} type={type} value={type === "income" ? incomeCat : cat}
-            onChange={id => type === "income" ? setIncomeCat(id) : setCat(id as CategoryId)}
-            draft={newCat} onDraft={setNewCat}
-            onAdd={() => { if (newCat?.trim()) setIncomeCat(addIncomeCategory(newCat.trim())); setNewCat(null); }} />
+            onChange={id => type === "income" ? setIncomeCat(id) : setCat(id as CategoryId)} />
           <div className={styles.row}>
             <label className={styles.rowLabel} htmlFor="tx-date">
               날짜 {date && <small>{date === todayIso ? "오늘" : `${WEEKDAYS[fromIso(date).getDay()]}요일`}</small>}

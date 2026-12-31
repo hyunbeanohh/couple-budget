@@ -25,7 +25,7 @@ const validMoney = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export function SettingsEditor({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   const { data, allData, today, period, update, resetData } = useLedger();
   const { showToast } = useUi();
-  const { newId, addIncomeCategory } = useLedgerActions();
+  const { newId, addIncomeCategory, renameIncomeCategories, removeIncomeCategory } = useLedgerActions();
   const [day, setDay] = useState(editor.kind === "period" ? editor.day : editor.kind === "income" ? editor.income.day : 1);
   const [amount, setAmount] = useState(editor.kind === "budget" || editor.kind === "balance" ? editor.value : editor.kind === "income" ? editor.income.amount : editor.kind === "goal" ? editor.goal?.target ?? 0 : 0);
   const [name, setName] = useState(editor.kind === "goal" ? editor.goal?.name ?? "" : editor.kind === "incomeCat" ? editor.category?.name ?? "" : "");
@@ -33,7 +33,7 @@ export function SettingsEditor({ editor, onClose }: { editor: Editor; onClose: (
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const title = editor.kind === "period" ? "한 달 시작일" : editor.kind === "balance" ? "지금 남아 있는 생활비" : editor.kind === "income" ? `${editor.income.name} 설정` : editor.kind === "budget" ? `${getCategory(editor.category).name} 예산` : editor.kind === "goal" ? (editor.goal ? "공동 목표 수정" : "공동 목표 추가") : editor.kind === "incomeCat" ? (editor.category ? "수입 분류 수정" : "수입 분류 추가") : "예시 데이터로 초기화";
-  const finish = (message: string, undo?: () => void) => { onClose(); showToast(message, undo); };
+  const finish = (message: string) => { onClose(); showToast(message); };
 
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,15 +50,12 @@ export function SettingsEditor({ editor, onClose }: { editor: Editor; onClose: (
       const trimmed = name.trim();
       const cats = incomeCategories(data);
       if (category && deleting) {
-        update(d => { d.incomeCats = incomeCategories(d).filter(c => c.id !== category.id); });
-        return finish("수입 분류를 삭제했어요", () => update(d => {
-          const list = incomeCategories(d);
-          if (!list.some(c => c.id === category.id)) d.incomeCats = [...list, category];
-        }));
+        onClose();
+        return removeIncomeCategory(category);
       }
       if (!trimmed) return setError("분류 이름을 입력해 주세요.");
       if (cats.some(c => c.name === trimmed && c.id !== category?.id)) return setError("같은 이름의 분류가 있어요.");
-      if (category) update(d => { d.incomeCats = incomeCategories(d).map(c => c.id === category.id ? { ...c, name: trimmed } : c); });
+      if (category) renameIncomeCategories({ [category.id]: trimmed });
       else addIncomeCategory(trimmed);
       return finish("수입 분류를 저장했어요");
     }
