@@ -1,8 +1,9 @@
-.goal { display: grid; gap: 4px; }
+/* 공통 스타일(app.css)이 나중에 적용되므로 .item과 .card를 바꿀 때는 더 구체적으로 쓴다 */
+.goal:global(.item) { display: grid; gap: 4px; }
 .goal :global(.bar) { display: block; margin: 0; }
 .group .mobileHeading { display: none; }
 @media (max-width: 1023px) {
-  .group { min-width: 0; padding-block: 3px; align-self: start; }
+  .group:global(.card) { min-width: 0; padding-block: 3px; align-self: start; }
   .group .desktopHeading, .folded { display: none; }
   .group .mobileHeading { display: block; margin: 0; }
   .groupButton { width: 100%; display: flex; align-items: center; gap: 10px; padding-block: 8px; min-height: 44px; text-align: start; color: var(--fg); font-weight: 700; }
