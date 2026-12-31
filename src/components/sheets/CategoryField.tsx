@@ -21,7 +21,7 @@ const onEnter = (run: () => void) => (e: KeyboardEvent) => {
   if (!e.nativeEvent.isComposing) run();
 };
 
-/** 지금 분류를 보여 주는 버튼. 누르면 입력 창 위로 분류 팝업이 한 겹 더 열린다 */
+/** 지금 분류를 보여 주는 줄. 누르면 입력 창 위로 분류 팝업이 한 겹 더 열린다 */
 export function CategoryField({ type, value, onChange }: {
   type: TxType;
   value: string;
@@ -34,17 +34,15 @@ export function CategoryField({ type, value, onChange }: {
   const current = options.find(c => c.id === value) ?? options[0];
 
   return <>
-    <div className={styles.row}>
-      <span className={styles.rowLabel}>{label}</span>
-      <button type="button" className={`${styles.pill} ${styles.pick}`} aria-label={`${label}: ${current.name}`} aria-haspopup="dialog"
-        onClick={e => {
-          // iOS는 버튼을 눌러도 초점이 옮겨지지 않아 키보드가 남는다. 팝업을 닫으면 이 버튼으로 돌아온다
-          e.currentTarget.focus();
-          setOpen(true);
-        }}>
-        {dot(current.color)}<span>{current.name}</span>
-      </button>
-    </div>
+    <button type="button" className={styles.row} aria-label={`${label}: ${current.name}`} aria-haspopup="dialog"
+      onClick={e => {
+        // iOS는 버튼을 눌러도 초점이 옮겨지지 않아 키보드가 남는다. 팝업을 닫으면 이 버튼으로 돌아온다
+        e.currentTarget.focus();
+        setOpen(true);
+      }}>
+      <b>{label}</b>
+      <span className={styles.value}>{dot(current.color)}<span>{current.name}</span></span>
+    </button>
     {open && <CategorySheet label={label} options={options} currentId={current.id} editable={type === "income"}
       onPick={id => { onChange(id); setOpen(false); }} onClose={() => setOpen(false)} />}
   </>;

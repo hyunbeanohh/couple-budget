@@ -93,6 +93,7 @@ export function Sheet({
   onClose,
   onBack,
   action,
+  header,
   children,
   className = "",
 }: {
@@ -102,6 +103,8 @@ export function Sheet({
   onBack?: () => void;
   /** 제목 오른쪽 버튼 */
   action?: ReactNode;
+  /** 제목 대신 보여 줄 윗줄. 제목은 화면 낭독기에만 읽힌다 */
+  header?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -186,7 +189,8 @@ export function Sheet({
           <button type="button" className={styles.back} aria-label="뒤로" onClick={onBack} />
           <h2 ref={rememberOpener}>{title}</h2>
           {action}
-        </div> : <h2 ref={rememberOpener}>{title}</h2>}
+        </div> : <h2 ref={rememberOpener} className={header ? styles.hiddenTitle : undefined}>{title}</h2>}
+        {header}
         {children}
       </div>
     </div>
